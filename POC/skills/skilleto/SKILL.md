@@ -1,6 +1,6 @@
 ---
 name: skilleto
-description: Autonomous skill acquisition workflow for coding agents. Use when the user says "Použij Skilleto", "Use Skilleto", or invokes Skilleto; also consider during task planning, repository/code analysis, or stalled specialist work when a specific capability gap could justify a reusable skill. Check existing capabilities first, discover through skills.sh only when useful, review fit and security, and provision with required authorization. Routine tasks need no skill search.
+description: Autonomous skill acquisition workflow for coding agents. Use when the user says "Use Skilleto", or invokes Skilleto; also consider during task planning, repository/code analysis, or stalled specialist work when a specific capability gap could justify a reusable skill. Check existing capabilities first, discover through skills.sh only when useful, review fit and security, and provision with required authorization. Routine tasks need no skill search.
 ---
 
 # Skilleto
@@ -13,7 +13,7 @@ MCP server, API key or separately installed `find-skills` skill is required.
 ## Entry and decision
 
 1. Recover the active task, constraints and existing authorization from context.
-   A bare `Použij Skilleto` is sufficient. If there is no task, ask only for the
+   A bare `Use Skilleto` is sufficient. If there is no task, ask only for the
    objective and stop acquisition. Implicit selection uses the same workflow;
    the user need not specify any internal checks.
 2. Read [workflow.md](references/workflow.md). Identify at most 3–5 meaningful
