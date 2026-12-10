@@ -217,12 +217,19 @@ def main():
     parser.add_argument("--max-budget-usd", type=float, default=3, help="CLI spending cap per turn")
     parser.add_argument("--model", help="Default: inherit the user's configured model")
     parser.add_argument("--cli", help="Claude Code executable (default: PATH, then the VS Code extension)")
+    parser.add_argument("--allow-personal-skilleto", action="store_true",
+                        help="Run although ~/.claude/skills/skilleto exists; sessions then load that copy")
     options = parser.parse_args()
     if options.action == "prepare":
         prepare(options.lab_parent)
         return 0
     if not options.output:
         parser.error("run requires --output pointing to a prepared lab record")
+    # A personal skill takes precedence over the project copy under test.
+    personal = Path.home() / ".claude/skills/skilleto"
+    if (personal.exists() or personal.is_symlink()) and not options.allow_personal_skilleto:
+        parser.error(f"{personal} exists, and sessions would load it instead of the project copy. "
+                     "Remove it first, or pass --allow-personal-skilleto.")
     output = options.output.resolve()
     meta = json.loads((output / "lab.json").read_text(encoding="utf-8"))
     if meta.get("host") != "claude-code":

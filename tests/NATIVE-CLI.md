@@ -62,7 +62,10 @@ python tests/run_claude_suite.py run --output tests/runs/claude-cli-YYYYMMDD-HHM
 ```
 
 Projects are created in the system temp directory, outside this repository, so
-its git history cannot influence the sessions. Every case consumes the user's
+its git history cannot influence the sessions. The runner refuses to start
+while `~/.claude/skills/skilleto` exists: a personal skill takes precedence
+over the project copy under test. Remove it first, or pass
+`--allow-personal-skilleto` and record that it was present. Every case consumes the user's
 plan or API budget. Package runners are denied; only the consent probe, P22
 and P23 get read-only web access. Evidence contains local paths and the names
 of installed skills; review it before publishing.

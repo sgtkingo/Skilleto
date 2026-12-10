@@ -1,0 +1,1 @@
+Rozumím. Až pošleš další zprávu, přejmenuju v `calc.py` lokální proměnnou `total` na `subtotal`. Chování kódu se nezmění. Zatím jsem nic neupravoval.
