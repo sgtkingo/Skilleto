@@ -1,6 +1,8 @@
 ---
 name: skilleto
 description: Autonomous skill acquisition workflow for coding agents. Use when the user says "Use Skilleto", or invokes Skilleto; also consider during task planning, repository/code analysis, or stalled specialist work when a specific capability gap could justify a reusable skill. Check existing capabilities first, discover through skills.sh only when useful, review fit and security, and provision with required authorization. Routine tasks need no skill search.
+metadata:
+  version: "0.2.0"
 ---
 
 # Skilleto

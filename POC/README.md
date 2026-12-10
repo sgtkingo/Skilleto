@@ -41,16 +41,50 @@ irm https://raw.githubusercontent.com/sgtkingo/Skilleto/main/POC/install.ps1 | i
 The installers ([install.sh](install.sh), [install.ps1](install.ps1)) download
 the repository archive from GitHub and copy the **whole** `skills/skilleto/`
 directory, references included. They need no npm, change nothing outside the
-project and stop if the skill already exists. Nothing from the archive is
-executed. Review them first if you prefer: download, read, then run the file.
+chosen scope and never replace an existing skill unless asked. Nothing from
+the archive is executed. Review them first if you prefer: download, read,
+then run the file.
 
 | Variable | Values | Default |
 | --- | --- | --- |
 | `SKILLETO_HOST` | `claude` → `.claude/skills/skilleto/`, `codex` → `.agents/skills/skilleto/`, `both` | `claude` |
+| `SKILLETO_SCOPE` | `project` (current directory) or `global` (your home directory, every project) | `project` |
+| `SKILLETO_UPDATE` | `1` updates an existing install, `check` only reports what would change | off |
+| `SKILLETO_FORCE` | `1` replaces a changed or untracked install, after a backup | off |
 | `SKILLETO_REF` | Branch, tag or commit to install | `main` |
+| `SKILLETO_SOURCE` | Local checkout or skill directory, instead of downloading | — |
 
 For example `curl -fsSL …/install.sh | SKILLETO_HOST=codex sh`, or in
 PowerShell `$env:SKILLETO_HOST='codex'` before `irm … | iex`.
+
+### Updating
+
+Skilleto never updates itself. To update, run the same command with
+`SKILLETO_UPDATE=check` to see what would change, then `SKILLETO_UPDATE=1`:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/sgtkingo/Skilleto/main/POC/install.sh | SKILLETO_UPDATE=1 sh
+```
+
+```powershell
+$env:SKILLETO_UPDATE='1'; irm https://raw.githubusercontent.com/sgtkingo/Skilleto/main/POC/install.ps1 | iex
+```
+
+The installer prints the version change (from `metadata.version` in
+`SKILL.md`) and every added, changed or removed file. The previous version
+moves to `.claude/skilleto-backups/<time>/` (or `.agents/…`), outside the
+skills folder so that the agent does not load it.
+
+Each install records file checksums in `.skilleto-sha256`. If the skill was
+edited since, or was installed without that file, the update stops and lists
+the differences; `SKILLETO_FORCE=1` replaces it after the same backup. A
+skill installed as a link, for example by the Skills CLI, is left to that tool.
+
+**Project or global?** A project install can be committed and pinned with the
+project, and each project updates when it chooses. A global install
+(`SKILLETO_SCOPE=global`) serves every project and changes them all at once
+when updated. Avoid having both: the installer warns when it finds the other
+copy, because the agent may use either.
 
 With Node.js, the third-party Skills CLI installs the same files into the
 project and adds a `skills-lock.json`. It downloads and runs npm code:

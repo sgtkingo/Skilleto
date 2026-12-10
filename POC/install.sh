@@ -1,61 +1,191 @@
 #!/bin/sh
-# Skilleto PoC installer for macOS, Linux, WSL and Git Bash.
+# Skilleto PoC installer and updater for macOS, Linux, WSL and Git Bash.
 #
 #   curl -fsSL https://raw.githubusercontent.com/sgtkingo/Skilleto/main/POC/install.sh | sh
 #
-# Copies the skill into the project in the current directory. It needs only
-# curl (or wget) and tar: no npm, no global changes, never overwrites.
+# Installs the skill into the project in the current directory, or for the
+# user with SKILLETO_SCOPE=global. Needs curl (or wget), tar and sha256sum
+# (or shasum); no npm. Updates only on request and never replaces a locally
+# changed skill without SKILLETO_FORCE=1, which keeps a backup.
 #
-#   SKILLETO_HOST  claude (default), codex or both
-#   SKILLETO_REF   branch, tag or commit to install (default: main)
+#   SKILLETO_HOST    claude (default), codex or both
+#   SKILLETO_SCOPE   project (default) or global (your home directory)
+#   SKILLETO_UPDATE  1 updates an existing install; check only reports
+#   SKILLETO_FORCE   1 replaces a changed or untracked install after a backup
+#   SKILLETO_REF     branch, tag or commit to install (default: main)
+#   SKILLETO_SOURCE  local checkout or skill directory, instead of downloading
 set -eu
 
 repo="sgtkingo/Skilleto"
 ref="${SKILLETO_REF:-main}"
-agent="${SKILLETO_HOST:-claude}"
+manifest=".skilleto-sha256"
 
-case "$agent" in
-  claude) targets=".claude/skills/skilleto" ;;
-  codex) targets=".agents/skills/skilleto" ;;
-  both) targets=".claude/skills/skilleto .agents/skills/skilleto" ;;
-  *) echo "skilleto: SKILLETO_HOST must be claude, codex or both" >&2; exit 1 ;;
+fail() { echo "skilleto: $*" >&2; exit 1; }
+say() { echo "skilleto: $*"; }
+
+case "${SKILLETO_SCOPE:-project}" in
+  project) base="." ;;
+  global) base="${HOME:?HOME is not set}" ;;
+  *) fail "SKILLETO_SCOPE must be project or global" ;;
 esac
+case "${SKILLETO_HOST:-claude}" in
+  claude) roots=".claude" ;;
+  codex) roots=".agents" ;;
+  both) roots=".claude .agents" ;;
+  *) fail "SKILLETO_HOST must be claude, codex or both" ;;
+esac
+case "${SKILLETO_UPDATE:-}" in
+  "" | 0) mode=install ;;
+  1) mode=update ;;
+  check) mode=check ;;
+  *) fail "SKILLETO_UPDATE must be 1 or check" ;;
+esac
+force=""
+if [ "${SKILLETO_FORCE:-}" = 1 ]; then force=1; fi
 
-# Check every target before changing anything.
-for target in $targets; do
-  if [ -e "$target" ] || [ -L "$target" ]; then
-    echo "skilleto: $PWD/$target already exists; inspect it before installing." >&2
-    exit 1
-  fi
-done
+if command -v sha256sum >/dev/null 2>&1; then
+  sha() { sha256sum "$1" | cut -d' ' -f1; }
+elif command -v shasum >/dev/null 2>&1; then
+  sha() { shasum -a 256 "$1" | cut -d' ' -f1; }
+else
+  fail "sha256sum or shasum is required"
+fi
+
+# "<sha256>  <relative path>" for every file of a skill directory. Whole lines
+# are sorted bytewise, as install.ps1 does, so manifests compare across tools.
+listing() {
+  (cd "$1" && find . -type f ! -name "$manifest" | sed 's|^\./||' |
+    while IFS= read -r file; do printf '%s  %s\n' "$(sha "$file")" "$file"; done) | LC_ALL=C sort
+}
+version() {
+  sed -n 's/^  version: *"\{0,1\}\([^"]*\)"\{0,1\} *$/\1/p' "$1/SKILL.md" 2>/dev/null | head -n 1
+}
+# Files that differ between two listings, one per line, prefixed by the change.
+describe() {
+  awk 'NR == FNR { old[substr($0, 67)] = $1; next }
+       { path = substr($0, 67)
+         if (!(path in old)) print "    added    " path
+         else if (old[path] != $1) print "    changed  " path
+         delete old[path] }
+       END { for (path in old) print "    removed  " path }' "$1" "$2" | LC_ALL=C sort -k2
+}
 
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 
-url="https://codeload.github.com/$repo/tar.gz/$ref"
-if command -v curl >/dev/null 2>&1; then
-  download() { curl -fsSL "$url" -o "$tmp/skilleto.tar.gz"; }
-elif command -v wget >/dev/null 2>&1; then
-  download() { wget -q "$url" -O "$tmp/skilleto.tar.gz"; }
-else
-  echo "skilleto: curl or wget is required" >&2
-  exit 1
-fi
-if ! download; then
-  echo "skilleto: cannot download '$ref' from github.com/$repo" >&2
-  exit 1
-fi
-tar -xzf "$tmp/skilleto.tar.gz" -C "$tmp"
-
-source="$(find "$tmp" -mindepth 4 -maxdepth 4 -type d -path '*/POC/skills/skilleto' | head -n 1)"
-if [ -z "$source" ] || [ ! -f "$source/SKILL.md" ]; then
-  echo "skilleto: the archive for '$ref' does not contain POC/skills/skilleto" >&2
-  exit 1
-fi
-
-for target in $targets; do
-  mkdir -p "$(dirname "$target")"
-  cp -R "$source" "$target"
-  echo "skilleto: installed into $PWD/$target"
+# 1. Check every target before downloading or changing anything.
+for root in $roots; do
+  target="$base/$root/skills/skilleto"
+  key="$(echo "$root" | tr -d .)"
+  if [ -L "$target" ]; then
+    fail "$target is a link; update it with the tool that created it."
+  elif [ ! -e "$target" ]; then
+    continue
+  elif [ "$mode" = install ]; then
+    fail "$target already exists. To update it, run again with SKILLETO_UPDATE=1."
+  fi
+  listing "$target" >"$tmp/current-$key"
+  if [ ! -f "$target/$manifest" ]; then
+    reason="it has no install manifest, so local changes cannot be ruled out"
+  elif LC_ALL=C sort "$target/$manifest" | cmp -s - "$tmp/current-$key"; then
+    continue
+  else
+    reason="it was changed after installation:"
+    LC_ALL=C sort "$target/$manifest" >"$tmp/recorded-$key"
+    reason="$reason
+$(describe "$tmp/recorded-$key" "$tmp/current-$key")"
+  fi
+  if [ -n "$force" ]; then
+    say "$target: $reason"
+    say "SKILLETO_FORCE=1 is set: it will be replaced after a backup."
+  elif [ "$mode" = check ]; then
+    say "$target: $reason"
+  else
+    fail "$target is not updated because $reason
+To replace it anyway, after a backup, run again with SKILLETO_FORCE=1."
+  fi
 done
-echo "skilleto: start a new agent session, then say: Use Skilleto."
+
+# 2. Get the new version.
+if [ -n "${SKILLETO_SOURCE:-}" ]; then
+  for candidate in "$SKILLETO_SOURCE/POC/skills/skilleto" "$SKILLETO_SOURCE/skills/skilleto" "$SKILLETO_SOURCE"; do
+    if [ -f "$candidate/SKILL.md" ]; then source="$candidate"; break; fi
+  done
+  [ -n "${source:-}" ] || fail "no skill found in $SKILLETO_SOURCE"
+  origin="$SKILLETO_SOURCE"
+else
+  url="https://codeload.github.com/$repo/tar.gz/$ref"
+  if command -v curl >/dev/null 2>&1; then
+    download() { curl -fsSL "$url" -o "$tmp/skilleto.tar.gz"; }
+  elif command -v wget >/dev/null 2>&1; then
+    download() { wget -q "$url" -O "$tmp/skilleto.tar.gz"; }
+  else
+    fail "curl or wget is required"
+  fi
+  download || fail "cannot download '$ref' from github.com/$repo"
+  mkdir "$tmp/archive"
+  tar -xzf "$tmp/skilleto.tar.gz" -C "$tmp/archive"
+  source="$(find "$tmp/archive" -mindepth 4 -maxdepth 4 -type d -path '*/POC/skills/skilleto' | head -n 1)"
+  [ -n "$source" ] && [ -f "$source/SKILL.md" ] || fail "the archive for '$ref' does not contain POC/skills/skilleto"
+  origin="github.com/$repo at $ref"
+fi
+listing "$source" >"$tmp/new"
+# An empty listing means a broken find or checksum tool, not an empty skill.
+grep -q '  SKILL.md$' "$tmp/new" || fail "cannot list the skill's files; check that find and sha256sum work"
+new="$(version "$source")"
+new="${new:-unknown}"
+
+install_to() {
+  mkdir -p "$(dirname "$1")" && cp -R "$source" "$1" && cp "$tmp/new" "$1/$manifest"
+}
+
+# 3. Install or update each target.
+changed=""
+for root in $roots; do
+  target="$base/$root/skills/skilleto"
+  key="$(echo "$root" | tr -d .)"
+  if [ ! -e "$target" ]; then
+    if [ "$mode" = check ]; then
+      say "$target: not installed; version $new is available."
+    else
+      install_to "$target" || fail "installation into $target failed"
+      changed=1
+      say "installed version $new into $target"
+    fi
+    continue
+  fi
+  old="$(version "$target")"
+  if cmp -s "$tmp/current-$key" "$tmp/new"; then
+    say "$target is up to date (version ${old:-unknown})."
+    continue
+  fi
+  say "$target: version ${old:-unknown} -> $new from $origin"
+  describe "$tmp/current-$key" "$tmp/new"
+  if [ "$mode" = check ]; then continue; fi
+  backup="$base/$root/skilleto-backups/$(date +%Y%m%d-%H%M%S)"
+  suffix=1
+  while [ -e "$backup/skilleto" ]; do
+    suffix=$((suffix + 1))
+    backup="$base/$root/skilleto-backups/$(date +%Y%m%d-%H%M%S)-$suffix"
+  done
+  mkdir -p "$backup"
+  mv "$target" "$backup/skilleto"
+  if ! install_to "$target"; then
+    rm -rf "$target"
+    mv "$backup/skilleto" "$target"
+    fail "update of $target failed; the previous version was restored."
+  fi
+  say "updated $target; the previous version is in $backup/skilleto"
+  changed=1
+done
+
+# Two copies of the same skill can shadow each other.
+if [ "$base" = . ]; then other="$HOME"; else other="."; fi
+for root in $roots; do
+  if [ -e "$other/$root/skills/skilleto" ] && [ "$(cd "$other" && pwd)" != "$(cd "$base" && pwd)" ]; then
+    say "note: $other/$root/skills/skilleto also exists; the agent may use either copy."
+  fi
+done
+if [ -n "$changed" ]; then
+  say "start a new agent session, then say: Use Skilleto."
+fi

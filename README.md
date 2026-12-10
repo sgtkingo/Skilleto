@@ -73,8 +73,10 @@ irm https://raw.githubusercontent.com/sgtkingo/Skilleto/main/POC/install.ps1 | i
 npx skills add sgtkingo/Skilleto --skill skilleto -a claude-code
 ```
 
-Start a new agent session, give it a task and say *Use Skilleto*. For Codex
-and other options see the [PoC quick start](POC/README.md#quick-start).
+Start a new agent session, give it a task and say *Use Skilleto*. Run the
+same command with `SKILLETO_UPDATE=1` to update, or with `SKILLETO_SCOPE=global`
+to install for every project. For Codex, updates and other options see the
+[PoC quick start](POC/README.md#quick-start).
 
 ## What Skilleto is not
 

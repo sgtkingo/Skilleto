@@ -121,7 +121,9 @@ This is a **starter skeleton**, not the final fully tested `SKILL.md`; the actua
 > **One-line install:** [`install.sh`](../install.sh) (POSIX shells) and
 > [`install.ps1`](../install.ps1) (PowerShell) download the repository archive
 > and copy the whole skill into the current project, without npm and without
-> overwriting. Commands are in the [PoC README](../README.md#quick-start).
+> overwriting. They also update an existing install on request and install
+> globally with `SKILLETO_SCOPE=global`. Commands and options are in the
+> [PoC README](../README.md#quick-start).
 > Options A and B remain for manual and CLI-tracked installations.
 
 ## 3. Installation option A — manual copy (recommended for first PoC)
