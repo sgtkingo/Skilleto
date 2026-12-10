@@ -8,7 +8,13 @@
 
 Skilleto helps agents recognize when they need new capabilities, discover relevant skills, assess their safety, and acquire them when justified — without turning every task into a manual search-and-install workflow.
 
-[Vision](#the-idea) · [How it works](#how-it-works) · [Roadmap](#roadmap)
+**Add it to your project:**
+
+```sh
+npx skills add sgtkingo/Skilleto --skill skilleto -a claude-code
+```
+
+[Install](#install-the-poc) · [Vision](#the-idea) · [How it works](#how-it-works) · [Roadmap](#roadmap)
 
 </div>
 
@@ -51,32 +57,38 @@ and [verification results](POC/tests/results.md) for setup and current test cove
 
 ## Install the PoC
 
-Run one command from the root of the project that should get Skilleto. It
-installs the skill for Claude Code into that project only, needs no npm and
-never overwrites an existing skill.
+Run one command from the root of the project that should get Skilleto. Each
+option installs the skill for Claude Code into that project only.
 
-**macOS, Linux, WSL, Git Bash:**
-
-```sh
-curl -fsSL https://raw.githubusercontent.com/sgtkingo/Skilleto/main/POC/install.sh | sh
-```
-
-**Windows PowerShell:**
-
-```powershell
-irm https://raw.githubusercontent.com/sgtkingo/Skilleto/main/POC/install.ps1 | iex
-```
-
-**Alternative with Node.js** (runs the third-party [Skills CLI](https://github.com/vercel-labs/skills)):
+**With the [Skills CLI](https://github.com/vercel-labs/skills)** (needs Node.js):
 
 ```sh
 npx skills add sgtkingo/Skilleto --skill skilleto -a claude-code
 ```
 
-Start a new agent session, give it a task and say *Use Skilleto*. Run the
-same command with `SKILLETO_UPDATE=1` to update, or with `SKILLETO_SCOPE=global`
-to install for every project. For Codex, updates and other options see the
-[PoC quick start](POC/README.md#quick-start).
+For Codex use `-a codex`. The CLI is third-party npm code; it records the
+install in `skills-lock.json`.
+
+**Without Node.js**, use the installer for your shell. It never overwrites an
+existing skill.
+
+macOS, Linux, WSL, Git Bash:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/sgtkingo/Skilleto/main/POC/install.sh | sh
+```
+
+Windows PowerShell:
+
+```powershell
+irm https://raw.githubusercontent.com/sgtkingo/Skilleto/main/POC/install.ps1 | iex
+```
+
+The installers also update an existing install (`SKILLETO_UPDATE=1`) and
+install for every project (`SKILLETO_SCOPE=global`); see the
+[PoC quick start](POC/README.md#quick-start) for these and other options.
+
+Then start a new agent session, give it a task and say *Use Skilleto*.
 
 ## What Skilleto is not
 
