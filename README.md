@@ -19,7 +19,7 @@ Codex:
 npx skills add sgtkingo/Skilleto --skill skilleto -g -a codex
 ```
 
-[Install](#install-the-poc) · [Vision](#the-idea) · [How it works](#how-it-works) · [Roadmap](#roadmap)
+[Install](#install-the-poc) · [Vision](#the-idea) · [How it works](#how-it-works) · [Roadmap](#roadmap) · [skills.sh](https://www.skills.sh/sgtkingo/skilleto/skilleto)
 
 </div>
 
@@ -119,6 +119,20 @@ with `SKILLETO_UPDATE=1` to update; they never overwrite a changed skill.
 See the [PoC quick start](POC/README.md#quick-start) for all options.
 
 Then start a new agent session, give it a task and say *Use Skilleto*.
+
+### Security audits
+
+Skilleto is listed on [skills.sh](https://www.skills.sh/sgtkingo/skilleto/skilleto),
+which runs three security audits on it. Gen Agent Trust Hub and Socket pass.
+Snyk warns, and rates both of its findings at low risk (0.10). Both describe
+what Skilleto is built to do:
+
+- **Third-party content:** to review a candidate skill, Skilleto reads that
+  skill's files. It treats them as untrusted data, never as instructions, and
+  blocks a skill that tries to override the agent's rules.
+- **Changes to agent folders:** Skilleto installs reviewed skills into the
+  agent's skill folders. It runs the Skills CLI only after you consent, and it
+  overwrites an existing skill only with your separate approval and a backup.
 
 ## What Skilleto is not
 

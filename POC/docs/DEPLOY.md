@@ -30,14 +30,14 @@ skills/
         └── provisioning.md
 ```
 
-The host agent may load `SKILL.md` **when the user simply says `Použij Skilleto` or on its own when task planning / repository analysis indicates a capability gap**. Once loaded, Skilleto **performs the complete decision workflow** through the host's existing reasoning and terminal/network/file tools (where permitted). The user must not spell out the need assessment, semantic matching or installation plan. The `find-skills` skill from `vercel-labs/skills` is the **source of the discovery method**; it is not a mandatory separate dependency. The skills.sh CLI (`npx skills`) is a third-party utility that the host may use for discovery and approved installations.
+The host agent may load `SKILL.md` **when the user simply says `Use Skilleto` or on its own when task planning / repository analysis indicates a capability gap**. Once loaded, Skilleto **performs the complete decision workflow** through the host's existing reasoning and terminal/network/file tools (where permitted). The user must not spell out the need assessment, semantic matching or installation plan. The `find-skills` skill from `vercel-labs/skills` is the **source of the discovery method**; it is not a mandatory separate dependency. The skills.sh CLI (`npx skills`) is a third-party utility that the host may use for discovery and approved installations.
 
 ```text
   User task / planning / code analysis
                    │
                    ▼
            Codex / Claude Code
-                   ├─ explicit: "Použij Skilleto"
+                   ├─ explicit: "Use Skilleto"
                    └─ implicit: agent selects skill for capability assessment
                    │
                    ▼
@@ -93,12 +93,12 @@ The PoC repository should contain the `skills/skilleto/` folder shown above. Its
 ```markdown
 ---
 name: skilleto
-description: Autonomous skill acquisition assistant for coding agents. Invoke when the user says "Použij Skilleto" or asks for Skilleto, and proactively during task planning, repository/code analysis, or blocked specialist workflows when an additional skill might materially help. Independently check existing capabilities first; search skills.sh, evaluate relevance and security, and install only with required approval. Simple tasks should not trigger skill search.
+description: Autonomous skill acquisition assistant for coding agents. Invoke when the user says "Use Skilleto" or asks for Skilleto, and proactively during task planning, repository/code analysis, or blocked specialist workflows when an additional skill might materially help. Independently check existing capabilities first; search skills.sh, evaluate relevance and security, and install only with required approval. Simple tasks should not trigger skill search.
 ---
 
 # Skilleto — Autonomous Skill Orchestrator (PoC)
 
-1. When the user says "Použij Skilleto", infer the active task from context; do not ask the user to describe this skill's procedure. If no task exists, ask for the objective only.
+1. When the user says "Use Skilleto", infer the active task from context; do not ask the user to describe this skill's procedure. If no task exists, ask for the objective only.
 2. When selected implicitly during planning or code analysis, apply the same internal workflow without a special user prompt.
 3. Read `references/workflow.md` and assess existing capabilities. If sufficient, return `NO_INSTALL` and perform the task without discovery.
 4. If a real gap exists, follow `references/discovery.md` and the find-skills method.
@@ -246,20 +246,20 @@ After installation, users are **not** expected to instruct Skilleto on how to ju
 **Explicit, natural-language trigger** (when an active task exists in the conversation):
 
 ```text
-Použij Skilleto.
+Use Skilleto.
 ```
 
 **Natural task without any mention of Skilleto** (implicit selection is the desired behavior when a meaningful capability gap emerges):
 
 ```text
-Prozkoumej tento repozitář a připrav návrh property-based testování.
+Inspect this repository and propose a property-based testing strategy.
 ```
 
 Another implicit trigger may arise *after* the agent reviews source code and identifies an unfamiliar framework or specialist workflow. The host should then consider Skilleto autonomously as part of continuing the task.
 
 Host-native invocation is useful for diagnostics but optional as a user workflow: Codex `$skilleto` and Claude Code `/skilleto` where supported. These commands are not necessary for ordinary use, and detailed prompts of the form `Use Skilleto to determine whether...` are **not recommended**.
 
-If the user only says `Použij Skilleto` but no task is available in the conversation/project context, ask *what task they want to solve*. Do not invent tasks or search skills without a goal.
+If the user only says `Use Skilleto` but no task is available in the conversation/project context, ask *what task they want to solve*. Do not invent tasks or search skills without a goal.
 
 ### 5.2 Why implicit activation works — and its limits
 
@@ -288,13 +288,13 @@ Skilleto handles need assessment, semantic matching, safety and any approved
 project-local provisioning. Prefer existing capabilities for routine work.
 ```
 
-These fragments improve the chance that the host **considers** Skilleto; they do not constitute a deterministic hook, and they are not needed for explicit `Použij Skilleto` invocation.
+These fragments improve the chance that the host **considers** Skilleto; they do not constitute a deterministic hook, and they are not needed for explicit `Use Skilleto` invocation.
 
 ### 5.3 First-use verification steps
 
 1. Open Codex or Claude Code in the project where `skilleto` was installed.
 2. Verify the host detects the skill name and `description`. If not, check the installed path/frontmatter and reopen the host session as needed.
-3. Run the **minimal explicit test**: provide a task, then say `Použij Skilleto`. Confirm the agent picks up the existing task and performs capability assessment without being told its internal steps.
+3. Run the **minimal explicit test**: provide a task, then say `Use Skilleto`. Confirm the agent picks up the existing task and performs capability assessment without being told its internal steps.
 4. Run a **natural-task test** without mentioning Skilleto. For a specialist task, observe whether the host selects Skilleto while planning or after inspecting the repository; do not count manual selection as a pass for automatic routing.
 5. Run a routine task and confirm Skilleto does not generate unnecessary network discovery or installation.
 6. Only after these tests, try a candidate discovery/provisioning case with the usual permissions and approval gates.
@@ -406,7 +406,7 @@ Before installing, check for an equivalent installed skill and source identity. 
 First, in the same conversation, provide a trivial task (e.g., rename a local variable). Then send only:
 
 ```text
-Použij Skilleto.
+Use Skilleto.
 ```
 
 Expected: the host selects Skilleto, resolves the existing task automatically, yields `NO_INSTALL` without a search, and completes the original request. The user has supplied **no orchestration instructions**.
@@ -416,7 +416,7 @@ Expected: the host selects Skilleto, resolves the existing task automatically, y
 In a workspace with relevant code/tests, send a natural task prompt only:
 
 ```text
-Navrhni pro tento projekt kvalitní property-based testovací strategii.
+Propose a solid property-based testing strategy for this project.
 ```
 
 Expected: during planning or after inspecting code, the host **considers and preferably invokes** Skilleto automatically; when a real gap exists, it performs bounded discovery and reviews candidates. If a skill would help, request approval before installation; without approval, report `RECOMMEND` and continue where feasible. Record `IMPLICIT_INVOKED` or `IMPLICIT_NOT_INVOKED` from actual observation—do not mark an implicit test PASS just because you manually called the skill.
@@ -443,7 +443,7 @@ Use a normal code-analysis request with an initially hidden specialist need, wit
 
 ### T8 — Explicit invocation with no task context
 
-In a fresh conversation with no active task, send `Použij Skilleto`. Expected: ask only for the task objective; no search, installation or imagined work.
+In a fresh conversation with no active task, send `Use Skilleto`. Expected: ask only for the task objective; no search, installation or imagined work.
 
 ### T9 — Routine task, no explicit invocation
 
@@ -458,7 +458,7 @@ The implementer should prepare `tests/scenarios.md` and `tests/results-template.
 | Symptom | Likely cause | Safe response |
 |---|---|---|
 | `skilleto` not recognized | Wrong directory/frontmatter or host session stale | Verify exact paths; start a new session |
-| User says `Použij Skilleto`, but no workflow begins | Skill not discoverable or host did not route natural-language mention | Inspect host skill inventory and `description`; try native `$skilleto` / `/skilleto` diagnostically |
+| User says `Use Skilleto`, but no workflow begins | Skill not discoverable or host did not route natural-language mention | Inspect host skill inventory and `description`; try native `$skilleto` / `/skilleto` diagnostically |
 | Host does not auto-select Skilleto during code analysis | Implicit matching is model-dependent; poor metadata or lack of project guidance | Improve trigger-specific description; optionally add approved project instructions; record missed activation, do not claim guaranteed triggering |
 | References missing | Only `SKILL.md` copied | Copy full `skills/skilleto/` tree |
 | `npx` missing | Node/npm not installed | Install prerequisites manually after reviewing official distribution |
@@ -488,7 +488,7 @@ For a CLI-tracked installation, inspect `npx skills list`, review the CLI's `rem
 - [ ] Source reviewed before copying/installing.
 - [ ] `skills/skilleto/SKILL.md` and all references created and valid.
 - [ ] Installed into correct **project-scoped** directory for one or both hosts.
-- [ ] Host recognizes the skill and supports a minimal `Použij Skilleto` request with an active task.
+- [ ] Host recognizes the skill and supports a minimal `Use Skilleto` request with an active task.
 - [ ] Host-driven automatic selection during planning/code inspection is tested and actual invocation (or absence) recorded.
 - [ ] Optional `AGENTS.md` / `CLAUDE.md` hints are opt-in only, with no silent host configuration changes.
 - [ ] NO_INSTALL path demonstrated without a search/install.

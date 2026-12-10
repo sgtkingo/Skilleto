@@ -121,13 +121,13 @@ Manual copy of `POC/skills/skilleto/` also works; see [DEPLOY.md](docs/DEPLOY.md
 Start a new host session or refresh its skill inventory. Give the agent a task, then say:
 
 ```text
-Použij Skilleto.
+Use Skilleto.
 ```
 
 Or give an ordinary specialist task, such as:
 
 ```text
-Prozkoumej tento repozitář a navrhni strategii property-based testování.
+Inspect this repository and propose a property-based testing strategy.
 ```
 
 The host may choose Skilleto during planning or code inspection. Native
@@ -136,7 +136,10 @@ Without task context, Skilleto asks for the objective only.
 
 See [DEPLOY.md](docs/DEPLOY.md) for manual copy instructions, CLI installation
 from a local checkout (source `./POC`, not `.`), verification and smoke tests.
-Skilleto is not listed on skills.sh; the CLI installs it from GitHub directly.
+The CLI installs Skilleto from GitHub directly. Its
+[skills.sh page](https://www.skills.sh/sgtkingo/skilleto/skilleto) shows the
+security audits; `skills.sh.json` at the repository root points the CLI to
+`POC/skills/`.
 
 ## Guarantees and limits
 
