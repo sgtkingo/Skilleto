@@ -73,7 +73,7 @@ feedback service, composition or host configuration edits are included.
 
 ## Verification
 
-[Scenarios](tests/scenarios.md) define P01–P21, including explicit/implicit
+[Scenarios](tests/scenarios.md) define P01–P24, including explicit/implicit
 invocation and negative safety cases. [Results](tests/results.md) distinguish
 actual runs, controlled simulations and `NOT_RUN`. Use the
 [per-run worksheet](tests/results-template.md) for additional host testing.

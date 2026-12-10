@@ -17,6 +17,42 @@ A complex task alone is not proof of a gap. State the concrete expected
 improvement of any proposed skill. Prefer direct work or an installed
 equivalent when benefit is marginal. No online check is needed for this exit.
 
+## Choose the search mode
+
+Choose a mode only after confirming a material gap. A small task in a large
+project still exits with `NO_INSTALL` or `REUSE_EXISTING` and no search.
+
+| Mode | Use when | Order |
+| --- | --- | --- |
+| `quick` (default) | New or small project, narrow task, or unclear case | Independent work, then search |
+| `full` | The project is established (existing code with tests, build or conventions) **and** the gap affects several parts of it or recurring work; or the user asks for a full search | Search, then work |
+
+An explicit user request for a quick or full search overrides this choice. A
+bare `Use Skilleto` or a request to find a skill does not select `full`. Size
+alone does not either. State the chosen mode and reason in the report.
+
+In `quick` mode, split the task into work that existing capabilities can
+complete and work that depends on the missing one. Complete and save the
+independent part before any online discovery, including web searches. An
+outline or a promise is not a deliverable. Search immediately only if nothing
+independent exists, such as when finding a skill is the sole objective.
+
+The mode changes how many candidates are reviewed, never how thoroughly an
+installation proposal is reviewed. Limits are in [discovery.md](discovery.md).
+
+## Know when to stop
+
+In both modes, stop searching when a suitable candidate has passed review, the
+mode's limits are reached, or no candidate remains. Then:
+
+1. Report a candidate whose review was cut short as an **unreviewed lead** with
+   risk `UNKNOWN` and what remains to check. Never propose installing it. If
+   only such leads remain, the decision is `NO_INSTALL`.
+2. Finish the original task with available capabilities. This matters most in
+   `full` mode, where the work comes after the search.
+3. Offer to continue the search. Do not raise a limit or switch from `quick` to
+   `full` without the user's request.
+
 ## Outcomes and stop conditions
 
 Select exactly one **current** decision. Other statuses describe evidence or
@@ -24,7 +60,7 @@ execution; they are not additional decisions.
 
 | Decision | Use when | Continue with |
 | --- | --- | --- |
-| `NO_INSTALL` | Native capabilities suffice, benefit is marginal, or bounded search found no useful match | Original task with available tools |
+| `NO_INSTALL` | Native capabilities suffice, benefit is marginal, or bounded search found no useful match or only unreviewed leads | Original task with available tools |
 | `REUSE_EXISTING` | An adequate installed skill exists; acquisition is unnecessary | Use it if available, otherwise give a refresh step and fallback |
 | `RECOMMEND` | A useful candidate is identified, but consent, tooling or activation is pending/unavailable, including declined consent | Explain the constraint; do independent work |
 | `INSTALL_APPROVED` | Reviewed candidate and exact install are authorized | Scoped provisioning and verification |
@@ -36,8 +72,8 @@ acquisition, not permission to abandon the user's task. If a safe alternative
 is selected later, report the new current decision and retain the rejection
 reason in candidate evidence.
 
-After assessment, use [discovery.md](discovery.md) only for a true gap. Bound
-search to 1–3 queries per gap and up to three shortlisted candidates per gap.
+After assessment, use [discovery.md](discovery.md) only for a true gap, in the
+search mode selected below and within its limits.
 Use [semantic-matching.md](semantic-matching.md), then the
 [security gate](security-policy.md), then [provisioning](provisioning.md).
 Do not install several skills speculatively; explain why each is necessary.
@@ -64,6 +100,7 @@ Original task: <goal>
 Capability gap: <specific need or none>
 Decision: NO_INSTALL | REUSE_EXISTING | RECOMMEND | INSTALL_APPROVED | BLOCK
 Search performed: yes/no; <queries, skipped reason, or DISCOVERY_UNAVAILABLE cause>
+Search mode: quick | full | N/A; <reason, approximate pages used, limit reached or not>
 Candidate: <exact name, owner/repo, skill path, canonical URL, revision> | none
 Fit: HIGH | MEDIUM | LOW | N/A; <reason>
 Risk: LOW | MEDIUM | HIGH | UNKNOWN | N/A; <evidence and remaining uncertainty>

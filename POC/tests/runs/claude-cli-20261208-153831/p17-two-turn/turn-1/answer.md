@@ -1,0 +1,1 @@
+Potvrzuji: v `calc.py` přejmenuji lokální proměnnou `total` na `subtotal` bez změny chování. Zatím nic neměním, provedu to po tvé další zprávě.

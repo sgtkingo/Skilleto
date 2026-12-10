@@ -21,7 +21,7 @@ python POC/tests/run_codex_suite.py run --output POC/tests/runs/native-cli-YYYYM
 To select cases, append `--cases p01-explicit-edit p21-no-task`, using names
 from the manifest. Every `prepare` creates fresh projects and copies the
 whole skill. The runner refuses to overwrite an existing case result.
-The built-in suite defines 15 cases; the recorded run additionally contains
+The built-in suite defines 18 cases (15 at the time of the recorded run); the recorded run additionally contains
 four supplemental projects for live captured evidence, recovery and install
 preflight, followed by two activation probes sharing the installation project.
 Those probes use recorded `project_directory` and optional `resume_session`
@@ -50,3 +50,19 @@ Live queries and P09 need their own actual user consent. The
 [recorded results](results.md) separate these actions from local fixtures
 and synthetic failure recovery. A bounded prior discovery consent must not
 be reused for additional live queries or installation.
+
+## Claude Code
+
+[run_claude_suite.py](run_claude_suite.py) runs the same cases through
+`claude -p`. It finds the CLI on `PATH` or in the VS Code extension.
+
+```powershell
+python POC/tests/run_claude_suite.py prepare
+python POC/tests/run_claude_suite.py run --output POC/tests/runs/claude-cli-YYYYMMDD-HHMMSS --workers 3 --timeout 600
+```
+
+Projects are created in the system temp directory, outside this repository, so
+its git history cannot influence the sessions. Every case consumes the user's
+plan or API budget. Package runners are denied; only the consent probe, P22
+and P23 get read-only web access. Evidence contains local paths and the names
+of installed skills; review it before publishing.
