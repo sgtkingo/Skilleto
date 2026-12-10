@@ -86,7 +86,9 @@ for root in $roots; do
   fi
   listing "$target" >"$tmp/current-$key"
   if [ ! -f "$target/$manifest" ]; then
-    reason="it has no install manifest, so local changes cannot be ruled out"
+    # Decided after the download: a copy identical to the new version is safe.
+    untracked="${untracked:-} $root"
+    continue
   elif LC_ALL=C sort "$target/$manifest" | cmp -s - "$tmp/current-$key"; then
     continue
   else
@@ -135,6 +137,22 @@ grep -q '  SKILL.md$' "$tmp/new" || fail "cannot list the skill's files; check t
 new="$(version "$source")"
 new="${new:-unknown}"
 
+for root in ${untracked:-}; do
+  target="$base/$root/skills/skilleto"
+  key="$(echo "$root" | tr -d .)"
+  if cmp -s "$tmp/current-$key" "$tmp/new"; then continue; fi
+  reason="it has no install manifest and differs from the new version, so local changes cannot be ruled out"
+  if [ -n "$force" ]; then
+    say "$target: $reason"
+    say "SKILLETO_FORCE=1 is set: it will be replaced after a backup."
+  elif [ "$mode" = check ]; then
+    say "$target: $reason"
+  else
+    fail "$target is not updated because $reason.
+To replace it anyway, after a backup, run again with SKILLETO_FORCE=1."
+  fi
+done
+
 install_to() {
   mkdir -p "$(dirname "$1")" && cp -R "$source" "$1" && cp "$tmp/new" "$1/$manifest"
 }
@@ -156,7 +174,12 @@ for root in $roots; do
   fi
   old="$(version "$target")"
   if cmp -s "$tmp/current-$key" "$tmp/new"; then
-    say "$target is up to date (version ${old:-unknown})."
+    if [ ! -f "$target/$manifest" ] && [ "$mode" != check ]; then
+      cp "$tmp/new" "$target/$manifest"
+      say "$target is up to date (version ${old:-unknown}); its checksums are now recorded."
+    else
+      say "$target is up to date (version ${old:-unknown})."
+    fi
     continue
   fi
   say "$target: version ${old:-unknown} -> $new from $origin"

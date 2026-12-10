@@ -76,8 +76,10 @@ moves to `.claude/skilleto-backups/<time>/` (or `.agents/…`), outside the
 skills folder so that the agent does not load it.
 
 Each install records file checksums in `.skilleto-sha256`. If the skill was
-edited since, or was installed without that file, the update stops and lists
-the differences; `SKILLETO_FORCE=1` replaces it after the same backup. A
+edited since, the update stops and lists the differences; `SKILLETO_FORCE=1`
+replaces it after the same backup. A copy without that file, such as one from
+an older installer, is adopted if it matches the new version exactly, and
+otherwise needs `SKILLETO_FORCE=1` once. A
 skill installed as a link, for example by the Skills CLI, is left to that tool.
 
 **Project or global?** A project install can be committed and pinned with the

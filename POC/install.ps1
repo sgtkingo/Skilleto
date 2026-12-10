@@ -88,6 +88,7 @@
 
     # 1. Check every target before downloading or changing anything.
     $current = @{}
+    $untracked = @()
     foreach ($root in $roots) {
         $target = Get-Target $root
         if (-not (Test-Path -LiteralPath $target)) { continue }
@@ -99,13 +100,13 @@
         }
         $current[$root] = Get-Listing $target
         if (-not (Test-Path -LiteralPath (Join-Path $target $manifest))) {
-            $reason = 'it has no install manifest, so local changes cannot be ruled out'
+            # Decided after the download: a copy identical to the new version is safe.
+            $untracked += , $root
+            continue
         }
-        else {
-            $recorded = Read-Manifest $target
-            if (Test-Same $recorded $current[$root]) { continue }
-            $reason = "it was changed after installation:`n" + ((Get-SortedChanges $recorded $current[$root]) -join "`n")
-        }
+        $recorded = Read-Manifest $target
+        if (Test-Same $recorded $current[$root]) { continue }
+        $reason = "it was changed after installation:`n" + ((Get-SortedChanges $recorded $current[$root]) -join "`n")
         if ($force) {
             Write-Host "skilleto: ${target}: $reason"
             Write-Host 'skilleto: SKILLETO_FORCE=1 is set: it will be replaced after a backup.'
@@ -150,6 +151,20 @@
         $new = Get-SkillVersion $source
         if (-not $new) { $new = 'unknown' }
 
+        foreach ($root in $untracked) {
+            if (Test-Same $current[$root] $newListing) { continue }
+            $target = Get-Target $root
+            $reason = 'it has no install manifest and differs from the new version, so local changes cannot be ruled out'
+            if ($force) {
+                Write-Host "skilleto: ${target}: $reason"
+                Write-Host 'skilleto: SKILLETO_FORCE=1 is set: it will be replaced after a backup.'
+            }
+            elseif ($mode -eq 'check') { Write-Host "skilleto: ${target}: $reason" }
+            else {
+                throw "skilleto: $target is not updated because $reason.`nTo replace it anyway, after a backup, run again with `$env:SKILLETO_FORCE='1'."
+            }
+        }
+
         function Install-To($target) {
             New-Item -ItemType Directory -Force -Path (Split-Path -Parent $target) | Out-Null
             Copy-Item -Recurse -LiteralPath $source -Destination $target
@@ -172,7 +187,11 @@
             $old = Get-SkillVersion $target
             if (-not $old) { $old = 'unknown' }
             if (Test-Same $current[$root] $newListing) {
-                Write-Host "skilleto: $target is up to date (version $old)."
+                if (-not (Test-Path -LiteralPath (Join-Path $target $manifest)) -and $mode -ne 'check') {
+                    Write-Manifest $target $newListing
+                    Write-Host "skilleto: $target is up to date (version $old); its checksums are now recorded."
+                }
+                else { Write-Host "skilleto: $target is up to date (version $old)." }
                 continue
             }
             Write-Host "skilleto: ${target}: version $old -> $new from $origin"
