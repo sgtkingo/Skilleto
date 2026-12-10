@@ -20,8 +20,12 @@ MCP server, API key or separately installed `find-skills` skill is required.
    capability needs and inspect the host's tools and installed skills. If these
    suffice, choose `NO_INSTALL` or `REUSE_EXISTING` and perform the task without
    online discovery.
-3. For a material gap, read [discovery.md](references/discovery.md). Search
-   skills.sh with bounded, specific queries. Read
+3. For a material gap, choose the search mode in
+   [workflow.md](references/workflow.md): `quick` (default) delivers independent
+   work before searching; `full` searches first, for a broad gap in an
+   established project or on user command. Then read
+   [discovery.md](references/discovery.md) and search skills.sh with bounded,
+   specific queries. Stop at the mode's limits and finish the task. Read
    [semantic-matching.md](references/semantic-matching.md) to compare actual
    contents and choose the smallest useful set. Never invent candidates.
 4. Before recommending installation, read

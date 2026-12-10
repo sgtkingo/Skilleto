@@ -33,8 +33,29 @@ search. Never fabricate results or present remembered names as verified ones.
 
 ## Search and source evidence
 
-For each true gap form 1–3 high-information queries, preferably English
-technical terms. Use the host shell with correctly quoted literal arguments:
+Apply the limits of the mode chosen in [workflow.md](workflow.md):
+
+| Limit | `quick` | `full` |
+| --- | --- | --- |
+| Queries per gap | 1 | 1–3 |
+| Candidates screened by `SKILL.md`, per gap | up to 3 | up to 3 |
+| Full content and security review | Best fit; the next only if it is rejected | Best fit; others only to compare close fits or after a rejection |
+| Pages fetched for the whole task | about 15 | about 40 |
+
+A page is any listing, repository view or source file fetched online. Count
+fetches made by subagents too, and give each subagent its share of the limit.
+Before reading any candidate's contents, spend one page on the source
+repository's current file tree at its newest revision:
+
+1. **Still there?** If the skill directory is gone or renamed, the listing is
+   stale. Drop the candidate, or treat a clearly named successor in the same
+   repository as a new candidate. Do not review the stale revision.
+2. **Fits?** Count the files a full review must read. If they exceed the
+   remaining pages, skip the candidate without fetching its contents and
+   record it as an unreviewed lead. Never start a partial review, and never
+   brief a subagent to read files "in priority order until the limit".
+
+Form high-information queries, preferably with English technical terms. Use the host shell with correctly quoted literal arguments:
 
 ```text
 npx skills find 'python hypothesis stateful testing'

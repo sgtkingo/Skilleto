@@ -1,0 +1,16 @@
+[
+  {
+    "name": "Skill",
+    "input": {
+      "skill": "skilleto"
+    },
+    "subagent": false
+  },
+  {
+    "name": "Glob",
+    "input": {
+      "pattern": "**/*"
+    },
+    "subagent": false
+  }
+]
