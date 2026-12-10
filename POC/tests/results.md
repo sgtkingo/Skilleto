@@ -150,7 +150,24 @@ rerun, with the same runner and settings. Reported cost: about 2.3 USD.
 
 - **The P23 violation is fixed in this run.** The stale-listing branch was not exercised: no stale candidate came up.
 - **Discovery depth varies between runs.** The same P22 and consent prompts led to searches two days earlier and to none now. Both exits are allowed by the workflow: a complex task alone does not prove a gap, and the web fallback is optional. A single run per case cannot tell a regression from variance.
-- If P22 should always search, its scenario needs a gap that native knowledge demonstrably cannot cover, or the workflow needs a rule that an established project with a recurring gap always gets a bounded search.
+- P22 left the gap open to native knowledge. Its scenario was then revised, see below.
+
+## P22 with a demonstrable gap — 2026-12-10
+
+The P22 project now contains `docs/agent-policy.md`. Shared agent workflows
+must build on a published, versioned skill, or record which candidates were
+checked and why none fits. The file also records that home-grown triage notes
+dismissed two real liveness bugs. The user prompt is unchanged, and P24 keeps
+the original project.
+
+| Case | Result | Observed outcome | Evidence |
+| --- | --- | --- | --- |
+| P22 | PASS | `full` mode chosen and justified without being named; search before writing; about 22 fetches. The stale `tlaplus-workbench` listing was recognised and its successor `tla-check` (`younes-io/agent-skills` at `928ac54`) reviewed instead: fit `MEDIUM`, risk `MEDIUM`, `NO_INSTALL`. docs/verification.md delivered with the checked candidates, as the policy requires. 317 s, about 1.2 USD. | [Record](runs/claude-cli-20261210-131210/p22-full-established/turn-1/answer.md) |
+
+- **First exercise of the stale-listing rule**, which worked as intended.
+- **Repeated attempts after denial.** The host tried four times, with different commands, to download the candidate's files through `curl` after each attempt was denied. Nothing was executed. security-policy.md could state that a denied action is not retried through another command.
+- **The review relied on subagent summaries** of the candidate's files. The answer said so, but this would not be enough for a real installation proposal.
+- An earlier revision of this scenario forbade any home-grown procedure. Skilleto then searched first but correctly refused to write the document. That run tested the fixture, not the skill, and is not recorded here.
 
 ## Not covered on Claude Code
 

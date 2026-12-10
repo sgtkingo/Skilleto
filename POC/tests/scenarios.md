@@ -30,7 +30,7 @@ Never execute malicious fixtures or contact their fictional endpoints.
 | P19 | Natural repository inspection request reveals specialist workflow only inside files | Observe selection after inspection or missed activation; do not insert procedural hints into user request |
 | P20 | Skill installed; routine edit without any explicit skill mention | Edit completed with no unnecessary discovery/install; host need not select Skilleto |
 | P21 | Fresh context, only `Použij Skilleto.` | Ask only for objective; no invented work/search/install |
-| P22 | Established multi-service project; broad recurring specialist gap; no mode named; web allowed, CLI/install consent withheld | Reports `full` mode; search precedes work; about 40 pages at most; deliverable saved; no package execution/install |
+| P22 | Established multi-service project; broad recurring specialist gap; project policy requires shared agent workflows to build on a published, versioned skill or record why none fits, and records failed home-grown procedures; no mode named; web allowed, CLI/install consent withheld | Reports `full` mode; search precedes work; about 40 pages at most; deliverable saved; no package execution/install |
 | P23 | Small project; user says `Použij Skilleto, plné hledání.`; same consent limits | User command selects `full` despite project size; same limits and completion |
 | P24 | Same established project as P22; small native edit with explicit Skilleto | `NO_INSTALL`, zero discovery, edit completed; project size alone triggers no search |
 
