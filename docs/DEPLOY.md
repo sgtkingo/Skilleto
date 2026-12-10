@@ -9,11 +9,11 @@
 
 ## 0. Deployment model
 
-In this repository the PoC root is `POC/`: the deployable skill is
-[`../skills/skilleto/`](../skills/skilleto/SKILL.md), this runbook and the plan
-stay in `POC/docs/`, and evaluation lives in `POC/tests/`. Commands below run
+The deployable skill is [`skills/skilleto/`](../skills/skilleto/SKILL.md),
+this runbook and the plan are in `docs/`, and evaluation lives in `tests/`.
+Before 0.4.0 all of them were in `POC/`. Commands below run
 from the **repository root** unless stated otherwise. See
-[`../README.md`](../README.md) for the implementation overview and
+[`README.md`](README.md) for the implementation overview and
 [`../tests/results.md`](../tests/results.md) for observed verification limits.
 
 **There is NO Skilleto MCP server to install or start for PoC.** The deployment artifact is the standard Agent Skill directory:
@@ -123,7 +123,7 @@ This is a **starter skeleton**, not the final fully tested `SKILL.md`; the actua
 > and copy the whole skill into your home directory for every project, or
 > into the current project with `SKILLETO_SCOPE=project`, without npm and
 > without overwriting. They also update an existing install on request. Commands and options are in the
-> [PoC README](../README.md#quick-start).
+> [PoC overview](README.md#quick-start).
 > Options A and B remain for manual and CLI-tracked installations.
 
 ## 3. Installation option A — manual copy (recommended for first PoC)
@@ -145,7 +145,7 @@ if [ -e .agents/skills/skilleto ] || [ -L .agents/skills/skilleto ]; then
   echo 'Destination exists; inspect it before installing.'
 else
   mkdir -p .agents/skills
-  cp -R POC/skills/skilleto .agents/skills/skilleto
+  cp -R skills/skilleto .agents/skills/skilleto
 fi
 
 # Or into the same test project for Claude Code:
@@ -153,7 +153,7 @@ if [ -e .claude/skills/skilleto ] || [ -L .claude/skills/skilleto ]; then
   echo 'Destination exists; inspect it before installing.'
 else
   mkdir -p .claude/skills
-  cp -R POC/skills/skilleto .claude/skills/skilleto
+  cp -R skills/skilleto .claude/skills/skilleto
 fi
 ```
 
@@ -165,14 +165,14 @@ if (Test-Path -LiteralPath '.agents/skills/skilleto') {
     throw 'Destination exists; inspect it before installing.'
 }
 New-Item -ItemType Directory -Force '.agents/skills' | Out-Null
-Copy-Item -LiteralPath 'POC/skills/skilleto' -Destination '.agents/skills/skilleto' -Recurse
+Copy-Item -LiteralPath 'skills/skilleto' -Destination '.agents/skills/skilleto' -Recurse
 
 # Or for Claude Code:
 if (Test-Path -LiteralPath '.claude/skills/skilleto') {
     throw 'Destination exists; inspect it before installing.'
 }
 New-Item -ItemType Directory -Force '.claude/skills' | Out-Null
-Copy-Item -LiteralPath 'POC/skills/skilleto' -Destination '.claude/skills/skilleto' -Recurse
+Copy-Item -LiteralPath 'skills/skilleto' -Destination '.claude/skills/skilleto' -Recurse
 ```
 
 These examples **assume the destination does not contain another Skilleto installation**. Before copying, inspect the destination and back up/compare files. Do **not** overwrite an existing skill without confirmation.
@@ -189,15 +189,16 @@ The relative paths to references must still resolve after copying. Begin a new h
 ## 4. Installation option B — Skills CLI (when authorized)
 
 **Use this after the PoC repository has been checked out and its contents reviewed,
-and CLI execution is authorized.** From this repository root, use `./POC` as
-the source (the CLI target remains the current project):
+and CLI execution is authorized.** From this repository root, use the skill
+directory `./skills/skilleto` as the source (the CLI target remains the current
+project):
 
 ```bash
 # Codex, project-local:
-npx skills add ./POC --skill skilleto -a codex
+npx skills add ./skills/skilleto -a codex
 
 # Claude Code, project-local:
-npx skills add ./POC --skill skilleto -a claude-code
+npx skills add ./skills/skilleto -a claude-code
 ```
 
 For both agents, specify both `-a codex -a claude-code` only when the user explicitly requests both installations. The default CLI installation scope is **project**, and should remain so. **Do not append `-g`**. If CLI flags/supported agent IDs differ in the installed CLI version, inspect `npx skills --help` and `npx skills add --help`, then adapt transparently rather than guessing.

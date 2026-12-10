@@ -1,6 +1,6 @@
-# Skilleto PoC installer and updater for Windows PowerShell 5.1 and PowerShell 7.
+# Skilleto installer and updater for Windows PowerShell 5.1 and PowerShell 7.
 #
-#   irm https://raw.githubusercontent.com/sgtkingo/Skilleto/main/POC/install.ps1 | iex
+#   irm https://raw.githubusercontent.com/sgtkingo/Skilleto/main/install.ps1 | iex
 #
 # Installs the skill for the current user, so that every project can use it,
 # or with SKILLETO_SCOPE=project into the current directory only. No npm.
@@ -11,7 +11,7 @@
 #   $env:SKILLETO_SCOPE   global (default, your home directory) or project
 #   $env:SKILLETO_UPDATE  1 updates an existing install; check only reports
 #   $env:SKILLETO_FORCE   1 replaces a changed or untracked install after a backup
-#   $env:SKILLETO_REF     branch, tag or commit to install (default: main)
+#   $env:SKILLETO_REF     branch, tag or commit to install (default: main); 0.4.0 or later
 #   $env:SKILLETO_SOURCE  local checkout or skill directory, instead of downloading
 
 # A script block keeps variables and error settings out of the caller's session,
@@ -124,7 +124,6 @@
         # 2. Get the new version.
         if ($env:SKILLETO_SOURCE) {
             $source = @(
-                (Join-Path (Join-Path (Join-Path $env:SKILLETO_SOURCE 'POC') 'skills') 'skilleto'),
                 (Join-Path (Join-Path $env:SKILLETO_SOURCE 'skills') 'skilleto'),
                 $env:SKILLETO_SOURCE
             ) | Where-Object { Test-Path -LiteralPath (Join-Path $_ 'SKILL.md') } | Select-Object -First 1
@@ -139,10 +138,14 @@
             catch { throw "skilleto: cannot download '$ref' from github.com/$repo" }
             Expand-Archive -LiteralPath $archive -DestinationPath (Join-Path $tmp 'archive')
             $source = Get-ChildItem -LiteralPath (Join-Path $tmp 'archive') -Directory |
-                ForEach-Object { Join-Path $_.FullName 'POC\skills\skilleto' } |
+                ForEach-Object { Join-Path $_.FullName 'skills\skilleto' } |
                 Where-Object { Test-Path -LiteralPath (Join-Path $_ 'SKILL.md') } |
                 Select-Object -First 1
-            if (-not $source) { throw "skilleto: the archive for '$ref' does not contain POC/skills/skilleto" }
+            if (-not $source) {
+                throw ("skilleto: the archive for '$ref' does not contain skills/skilleto.`n" +
+                    "Versions before 0.4.0 keep it in POC/; install them with the installer from that version:`n" +
+                    "  `$env:SKILLETO_REF='$ref'; irm https://raw.githubusercontent.com/$repo/$ref/POC/install.ps1 | iex")
+            }
             $origin = "github.com/$repo at $ref"
         }
         $newListing = Get-Listing $source

@@ -58,9 +58,9 @@ Skilleto is designed around four principles:
 
 The initial discovery ecosystem is [skills.sh](https://skills.sh), leveraging its [find-skills](https://www.skills.sh/vercel-labs/skills/find-skills) workflow. Initial target agents include **Codex** and **Claude Code**.
 
-The pure-skill PoC is implemented in [`POC/skills/skilleto/`](POC/skills/skilleto/SKILL.md).
-See the [PoC quick start](POC/README.md), [deployment runbook](POC/docs/DEPLOY.md)
-and [verification results](POC/tests/results.md) for setup and current test coverage.
+The pure-skill PoC is implemented in [`skills/skilleto/`](skills/skilleto/SKILL.md).
+See the [PoC overview](docs/README.md), [deployment runbook](docs/DEPLOY.md)
+and [verification results](tests/results.md) for setup and current test coverage.
 
 ## Install the PoC
 
@@ -101,22 +101,23 @@ pinned with the project.
 npx skills add sgtkingo/Skilleto --skill skilleto -a claude-code
 ```
 
-**Without Node.js**, the installers in `POC/` cover Claude Code and Codex
+**Without Node.js**, the installers [`install.sh`](install.sh) and
+[`install.ps1`](install.ps1) cover Claude Code and Codex
 (`SKILLETO_HOST=codex` or `both`) and also install for all projects:
 
 ```sh
 # macOS, Linux, WSL, Git Bash
-curl -fsSL https://raw.githubusercontent.com/sgtkingo/Skilleto/main/POC/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/sgtkingo/Skilleto/main/install.sh | sh
 ```
 
 ```powershell
 # Windows PowerShell
-irm https://raw.githubusercontent.com/sgtkingo/Skilleto/main/POC/install.ps1 | iex
+irm https://raw.githubusercontent.com/sgtkingo/Skilleto/main/install.ps1 | iex
 ```
 
 For the current project only, add `SKILLETO_SCOPE=project`. Run them again
 with `SKILLETO_UPDATE=1` to update; they never overwrite a changed skill.
-See the [PoC quick start](POC/README.md#quick-start) for all options.
+See the [PoC overview](docs/README.md#quick-start) for all options.
 
 Then start a new agent session, give it a task and say *Use Skilleto*.
 
@@ -146,6 +147,6 @@ Skilleto is **not** a new skill marketplace, a replacement for existing agents, 
 
 *Skilleto is an early-stage project.*
 
-[Project vision](PROJECT.md) · [skille.to](https://skille.to) *(planned website)*
+[Project vision](docs/PROJECT.md) · [MIT License](LICENSE) · [skille.to](https://skille.to) *(planned website)*
 
 </div>

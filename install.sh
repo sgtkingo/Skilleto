@@ -1,7 +1,7 @@
 #!/bin/sh
-# Skilleto PoC installer and updater for macOS, Linux, WSL and Git Bash.
+# Skilleto installer and updater for macOS, Linux, WSL and Git Bash.
 #
-#   curl -fsSL https://raw.githubusercontent.com/sgtkingo/Skilleto/main/POC/install.sh | sh
+#   curl -fsSL https://raw.githubusercontent.com/sgtkingo/Skilleto/main/install.sh | sh
 #
 # Installs the skill for the current user, so that every project can use it,
 # or with SKILLETO_SCOPE=project into the current directory only. Needs curl
@@ -13,7 +13,7 @@
 #   SKILLETO_SCOPE   global (default, your home directory) or project
 #   SKILLETO_UPDATE  1 updates an existing install; check only reports
 #   SKILLETO_FORCE   1 replaces a changed or untracked install after a backup
-#   SKILLETO_REF     branch, tag or commit to install (default: main)
+#   SKILLETO_REF     branch, tag or commit to install (default: main); 0.4.0 or later
 #   SKILLETO_SOURCE  local checkout or skill directory, instead of downloading
 set -eu
 
@@ -111,7 +111,7 @@ done
 
 # 2. Get the new version.
 if [ -n "${SKILLETO_SOURCE:-}" ]; then
-  for candidate in "$SKILLETO_SOURCE/POC/skills/skilleto" "$SKILLETO_SOURCE/skills/skilleto" "$SKILLETO_SOURCE"; do
+  for candidate in "$SKILLETO_SOURCE/skills/skilleto" "$SKILLETO_SOURCE"; do
     if [ -f "$candidate/SKILL.md" ]; then source="$candidate"; break; fi
   done
   [ -n "${source:-}" ] || fail "no skill found in $SKILLETO_SOURCE"
@@ -128,8 +128,13 @@ else
   download || fail "cannot download '$ref' from github.com/$repo"
   mkdir "$tmp/archive"
   tar -xzf "$tmp/skilleto.tar.gz" -C "$tmp/archive"
-  source="$(find "$tmp/archive" -mindepth 4 -maxdepth 4 -type d -path '*/POC/skills/skilleto' | head -n 1)"
-  [ -n "$source" ] && [ -f "$source/SKILL.md" ] || fail "the archive for '$ref' does not contain POC/skills/skilleto"
+  source=""
+  for top in "$tmp/archive"/*/; do
+    if [ -f "${top}skills/skilleto/SKILL.md" ]; then source="${top}skills/skilleto"; break; fi
+  done
+  [ -n "$source" ] || fail "the archive for '$ref' does not contain skills/skilleto.
+Versions before 0.4.0 keep it in POC/; install them with the installer from that version:
+  curl -fsSL https://raw.githubusercontent.com/$repo/$ref/POC/install.sh | SKILLETO_REF=$ref sh"
   origin="github.com/$repo at $ref"
 fi
 listing "$source" >"$tmp/new"

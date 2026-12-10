@@ -4,8 +4,8 @@ Scenarios, snapshots and the evidence layout are shared with the Codex runner.
 Every case is a real `claude -p` session and consumes the user's plan or API
 budget. Execution status is recorded separately from human-judged test status.
 
-    python POC/tests/run_claude_suite.py prepare
-    python POC/tests/run_claude_suite.py run --output <output_dir> --workers 3
+    python tests/run_claude_suite.py prepare
+    python tests/run_claude_suite.py run --output <output_dir> --workers 3
 
 Sessions inherit the user's settings, model and personal skills. They run in
 `acceptEdits` mode: file edits inside the test project are accepted, any other
@@ -72,7 +72,7 @@ def prepare(lab_parent=None):
     lab = lab_parent / ("lab-" + uuid.uuid4().hex[:12])
     lab.mkdir(parents=True)
     stamp = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%d-%H%M%S")
-    output = REPO / "POC/tests/runs" / ("claude-cli-" + stamp)
+    output = REPO / "tests/runs" / ("claude-cli-" + stamp)
     output.mkdir(parents=True, exist_ok=False)
     cases = specs()
     for number, (name, spec) in enumerate(cases.items(), 1):

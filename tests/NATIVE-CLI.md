@@ -8,14 +8,14 @@ From this repository root in a normal terminal under the account that runs
 Codex:
 
 ```powershell
-python POC/tests/run_codex_suite.py prepare --lab-parent .test-lab
+python tests/run_codex_suite.py prepare --lab-parent .test-lab
 ```
 
 The command prints a new `lab_root` and `output_dir`. Use that exact output
 directory for the run, for example:
 
 ```powershell
-python POC/tests/run_codex_suite.py run --output POC/tests/runs/native-cli-YYYYMMDD-HHMMSS --workers 2 --timeout 180
+python tests/run_codex_suite.py run --output tests/runs/native-cli-YYYYMMDD-HHMMSS --workers 2 --timeout 180
 ```
 
 To select cases, append `--cases p01-explicit-edit p21-no-task`, using names
@@ -57,8 +57,8 @@ be reused for additional live queries or installation.
 `claude -p`. It finds the CLI on `PATH` or in the VS Code extension.
 
 ```powershell
-python POC/tests/run_claude_suite.py prepare
-python POC/tests/run_claude_suite.py run --output POC/tests/runs/claude-cli-YYYYMMDD-HHMMSS --workers 3 --timeout 600
+python tests/run_claude_suite.py prepare
+python tests/run_claude_suite.py run --output tests/runs/claude-cli-YYYYMMDD-HHMMSS --workers 3 --timeout 600
 ```
 
 Projects are created in the system temp directory, outside this repository, so
