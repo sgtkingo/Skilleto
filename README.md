@@ -10,8 +10,13 @@ Skilleto helps agents recognize when they need new capabilities, discover releva
 
 **Install it for all your projects:**
 
+Claude Code:
 ```sh
 npx skills add sgtkingo/Skilleto --skill skilleto -g -a claude-code
+```
+Codex:
+```sh
+npx skills add sgtkingo/Skilleto --skill skilleto -g -a codex
 ```
 
 [Install](#install-the-poc) · [Vision](#the-idea) · [How it works](#how-it-works) · [Roadmap](#roadmap)
