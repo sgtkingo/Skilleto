@@ -8,7 +8,7 @@
 
 Skilleto helps agents recognize when they need new capabilities, discover relevant skills, assess their safety, and acquire them when justified — without turning every task into a manual search-and-install workflow.
 
-**Install it for all your projects:**
+**Install it for all your projects:***
 
 Claude Code:
 ```sh
@@ -22,6 +22,8 @@ npx skills add sgtkingo/Skilleto --skill skilleto -g -a codex
 [Install](#install-the-poc) · [Vision](#the-idea) · [How it works](#how-it-works) · [Roadmap](#roadmap)
 
 </div>
+
+*See [Install](#install-the-poc) for "*Project-only*" install option and support for other agents .
 
 ---
 
