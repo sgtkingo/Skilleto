@@ -19,7 +19,7 @@ Codex:
 npx skills add sgtkingo/Skilleto --skill skilleto -g -a codex
 ```
 
-[Install](#install-the-poc) · [Vision](#the-idea) · [How it works](#how-it-works) · [Roadmap](#roadmap) · [skills.sh](https://www.skills.sh/sgtkingo/skilleto/skilleto)
+[Install](#install-the-poc) · [Vision](#the-idea) · [How to use it](#how-to-use-it) · [How it works](#how-it-works) · [Roadmap](#roadmap) · [skills.sh](https://www.skills.sh/sgtkingo/skilleto/skilleto)
 
 </div>
 
@@ -36,6 +36,31 @@ AI agents can reason, write code, and use tools. But specialized tasks often ben
 The most important question is not *“Which skill should I install?”* but **“Do I need another skill at all?”**
 
 If the agent already has everything it needs, **NO_INSTALL** is the right answer.
+
+## How to use it
+
+After [installing](#install-the-poc), start a new agent session. Give the agent
+your task, then add:
+
+```text
+Use Skilleto.
+```
+
+You can also invoke it directly with `/skilleto` in Claude Code or
+`$skilleto` in Codex. Skilleto works on the task you gave; with no task, it
+asks only for your goal.
+
+- **Quick search, the default:** the agent first does the work it can do with
+  what it has, then runs a short skill search if a real gap remains.
+- **Full search:** for an established project with a recurring gap, or when
+  you ask for it (*Use Skilleto, full search.*), it searches before it works.
+- **Your approval:** the agent asks before it first runs the Skills CLI and
+  again before it installs any skill. Without approval, it only recommends.
+
+Each run ends with a short report: the gap it found, the decision
+(`NO_INSTALL`, `REUSE_EXISTING`, `RECOMMEND`, `INSTALL_APPROVED` or `BLOCK`)
+and what was searched. Start a new session after an install so that the agent
+loads the new skill.
 
 ## How it works
 
