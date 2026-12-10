@@ -2,12 +2,13 @@
 #
 #   irm https://raw.githubusercontent.com/sgtkingo/Skilleto/main/POC/install.ps1 | iex
 #
-# Installs the skill into the project in the current directory, or for the
-# user with SKILLETO_SCOPE=global. No npm. Updates only on request and never
-# replaces a locally changed skill without SKILLETO_FORCE=1, which keeps a backup.
+# Installs the skill for the current user, so that every project can use it,
+# or with SKILLETO_SCOPE=project into the current directory only. No npm.
+# Updates only on request and never replaces a locally changed skill without
+# SKILLETO_FORCE=1, which keeps a backup.
 #
 #   $env:SKILLETO_HOST    claude (default), codex or both
-#   $env:SKILLETO_SCOPE   project (default) or global (your home directory)
+#   $env:SKILLETO_SCOPE   global (default, your home directory) or project
 #   $env:SKILLETO_UPDATE  1 updates an existing install; check only reports
 #   $env:SKILLETO_FORCE   1 replaces a changed or untracked install after a backup
 #   $env:SKILLETO_REF     branch, tag or commit to install (default: main)
@@ -23,7 +24,7 @@
     $ref = if ($env:SKILLETO_REF) { $env:SKILLETO_REF } else { 'main' }
     $manifest = '.skilleto-sha256'
 
-    $base = switch ($(if ($env:SKILLETO_SCOPE) { $env:SKILLETO_SCOPE } else { 'project' })) {
+    $base = switch ($(if ($env:SKILLETO_SCOPE) { $env:SKILLETO_SCOPE } else { 'global' })) {
         'project' { (Get-Location).Path }
         'global' { $HOME }
         default { throw 'skilleto: SKILLETO_SCOPE must be project or global' }

@@ -26,7 +26,24 @@ The MCP-backed MVP remains separate.
 
 ## Quick start
 
-From the root of the target project, run the installer for your shell:
+Install Skilleto once for your user, so that every project can use it. With
+Node.js, the third-party [Skills CLI](https://github.com/vercel-labs/skills)
+does it in one command; it downloads and runs npm code:
+
+```sh
+npx skills add sgtkingo/Skilleto --skill skilleto -g -a claude-code
+# Other agents: -a codex, -a gemini-cli, -a grok (repeat -a for several)
+```
+
+It keeps one copy in `~/.agents/skills/skilleto/` and links it for agents with
+their own folder. `npx skills check` reports updates; `npx skills update -g`
+installs them. Without `-g`, run from a project root, it installs into that
+project only and pins the commit in `skills-lock.json`.
+
+### Without Node.js
+
+The installers ([install.sh](install.sh), [install.ps1](install.ps1)) support
+Claude Code and Codex:
 
 ```sh
 # macOS, Linux, WSL, Git Bash
@@ -38,17 +55,16 @@ curl -fsSL https://raw.githubusercontent.com/sgtkingo/Skilleto/main/POC/install.
 irm https://raw.githubusercontent.com/sgtkingo/Skilleto/main/POC/install.ps1 | iex
 ```
 
-The installers ([install.sh](install.sh), [install.ps1](install.ps1)) download
-the repository archive from GitHub and copy the **whole** `skills/skilleto/`
-directory, references included. They need no npm, change nothing outside the
-chosen scope and never replace an existing skill unless asked. Nothing from
-the archive is executed. Review them first if you prefer: download, read,
-then run the file.
+They download the repository archive from GitHub and copy the **whole**
+`skills/skilleto/` directory, references included, into your home directory.
+They need no npm, change nothing outside the chosen scope and never replace
+an existing skill unless asked. Nothing from the archive is executed. Review
+them first if you prefer: download, read, then run the file.
 
 | Variable | Values | Default |
 | --- | --- | --- |
 | `SKILLETO_HOST` | `claude` → `.claude/skills/skilleto/`, `codex` → `.agents/skills/skilleto/`, `both` | `claude` |
-| `SKILLETO_SCOPE` | `project` (current directory) or `global` (your home directory, every project) | `project` |
+| `SKILLETO_SCOPE` | `global` (your home directory, every project) or `project` (current directory only) | `global` |
 | `SKILLETO_UPDATE` | `1` updates an existing install, `check` only reports what would change | off |
 | `SKILLETO_FORCE` | `1` replaces a changed or untracked install, after a backup | off |
 | `SKILLETO_REF` | Branch, tag or commit to install | `main` |
@@ -57,10 +73,22 @@ then run the file.
 For example `curl -fsSL …/install.sh | SKILLETO_HOST=codex sh`, or in
 PowerShell `$env:SKILLETO_HOST='codex'` before `irm … | iex`.
 
+**Alternative: only the current project.** Run the installer from the project
+root with `SKILLETO_SCOPE=project`:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/sgtkingo/Skilleto/main/POC/install.sh | SKILLETO_SCOPE=project sh
+```
+
+```powershell
+$env:SKILLETO_SCOPE='project'; irm https://raw.githubusercontent.com/sgtkingo/Skilleto/main/POC/install.ps1 | iex
+```
+
 ### Updating
 
 Skilleto never updates itself. To update, run the same command with
-`SKILLETO_UPDATE=check` to see what would change, then `SKILLETO_UPDATE=1`:
+`SKILLETO_UPDATE=check` to see what would change, then `SKILLETO_UPDATE=1`
+(add `SKILLETO_SCOPE=project` for a project install):
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/sgtkingo/Skilleto/main/POC/install.sh | SKILLETO_UPDATE=1 sh
@@ -72,29 +100,22 @@ $env:SKILLETO_UPDATE='1'; irm https://raw.githubusercontent.com/sgtkingo/Skillet
 
 The installer prints the version change (from `metadata.version` in
 `SKILL.md`) and every added, changed or removed file. The previous version
-moves to `.claude/skilleto-backups/<time>/` (or `.agents/…`), outside the
-skills folder so that the agent does not load it.
+moves to `~/.claude/skilleto-backups/<time>/` (or `.agents/…`, and inside the
+project for a project install), outside the skills folder so that the agent
+does not load it.
 
 Each install records file checksums in `.skilleto-sha256`. If the skill was
 edited since, the update stops and lists the differences; `SKILLETO_FORCE=1`
 replaces it after the same backup. A copy without that file, such as one from
 an older installer, is adopted if it matches the new version exactly, and
-otherwise needs `SKILLETO_FORCE=1` once. A
-skill installed as a link, for example by the Skills CLI, is left to that tool.
+otherwise needs `SKILLETO_FORCE=1` once. A skill installed as a link, for
+example by the Skills CLI, is left to that tool.
 
-**Project or global?** A project install can be committed and pinned with the
-project, and each project updates when it chooses. A global install
-(`SKILLETO_SCOPE=global`) serves every project and changes them all at once
-when updated. Avoid having both: the installer warns when it finds the other
-copy, because the agent may use either.
-
-With Node.js, the third-party Skills CLI installs the same files into the
-project and adds a `skills-lock.json`. It downloads and runs npm code:
-
-```sh
-npx skills add sgtkingo/Skilleto --skill skilleto -a claude-code
-# Codex: ... -a codex
-```
+**Global or project?** A global install serves every project and changes them
+all at once when updated. A project install can be committed and pinned with
+the project, and each project updates when it chooses. Avoid having both, and
+avoid mixing the Skills CLI with these installers for the same scope: the
+agent may use either copy. The installer warns when it finds the other copy.
 
 Manual copy of `POC/skills/skilleto/` also works; see [DEPLOY.md](docs/DEPLOY.md).
 Start a new host session or refresh its skill inventory. Give the agent a task, then say:

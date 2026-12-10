@@ -3,13 +3,14 @@
 #
 #   curl -fsSL https://raw.githubusercontent.com/sgtkingo/Skilleto/main/POC/install.sh | sh
 #
-# Installs the skill into the project in the current directory, or for the
-# user with SKILLETO_SCOPE=global. Needs curl (or wget), tar and sha256sum
-# (or shasum); no npm. Updates only on request and never replaces a locally
-# changed skill without SKILLETO_FORCE=1, which keeps a backup.
+# Installs the skill for the current user, so that every project can use it,
+# or with SKILLETO_SCOPE=project into the current directory only. Needs curl
+# (or wget), tar and sha256sum (or shasum); no npm. Updates only on request
+# and never replaces a locally changed skill without SKILLETO_FORCE=1, which
+# keeps a backup.
 #
 #   SKILLETO_HOST    claude (default), codex or both
-#   SKILLETO_SCOPE   project (default) or global (your home directory)
+#   SKILLETO_SCOPE   global (default, your home directory) or project
 #   SKILLETO_UPDATE  1 updates an existing install; check only reports
 #   SKILLETO_FORCE   1 replaces a changed or untracked install after a backup
 #   SKILLETO_REF     branch, tag or commit to install (default: main)
@@ -23,7 +24,7 @@ manifest=".skilleto-sha256"
 fail() { echo "skilleto: $*" >&2; exit 1; }
 say() { echo "skilleto: $*"; }
 
-case "${SKILLETO_SCOPE:-project}" in
+case "${SKILLETO_SCOPE:-global}" in
   project) base="." ;;
   global) base="${HOME:?HOME is not set}" ;;
   *) fail "SKILLETO_SCOPE must be project or global" ;;

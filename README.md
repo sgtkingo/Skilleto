@@ -8,10 +8,10 @@
 
 Skilleto helps agents recognize when they need new capabilities, discover relevant skills, assess their safety, and acquire them when justified — without turning every task into a manual search-and-install workflow.
 
-**Add it to your project:**
+**Install it for all your projects:**
 
 ```sh
-npx skills add sgtkingo/Skilleto --skill skilleto -a claude-code
+npx skills add sgtkingo/Skilleto --skill skilleto -g -a claude-code
 ```
 
 [Install](#install-the-poc) · [Vision](#the-idea) · [How it works](#how-it-works) · [Roadmap](#roadmap)
@@ -57,36 +57,59 @@ and [verification results](POC/tests/results.md) for setup and current test cove
 
 ## Install the PoC
 
-Run one command from the root of the project that should get Skilleto. Each
-option installs the skill for Claude Code into that project only.
+Skilleto is meant to be installed once for your user, so that every project
+can use it. The [Skills CLI](https://github.com/vercel-labs/skills) needs
+Node.js and is third-party npm code:
 
-**With the [Skills CLI](https://github.com/vercel-labs/skills)** (needs Node.js):
+```sh
+npx skills add sgtkingo/Skilleto --skill skilleto -g -a claude-code
+```
+
+For other agents, replace `claude-code` or repeat `-a`:
+
+| Agent | `-a` |
+| --- | --- |
+| Claude Code | `claude-code` |
+| Codex | `codex` |
+| Gemini CLI | `gemini-cli` |
+| Grok Build | `grok` |
+
+```sh
+# All four at once
+npx skills add sgtkingo/Skilleto --skill skilleto -g -a claude-code -a codex -a gemini-cli -a grok
+```
+
+The CLI keeps one copy in `~/.agents/skills/skilleto/`, which Codex and Gemini
+CLI read directly, and links it into `~/.claude/skills/` and `~/.grok/skills/`.
+`npx skills check` shows whether a newer version exists; `npx skills update -g`
+installs it.
+
+**Alternative: only the current project.** Run the same command without `-g`
+from the project root. The skill goes into the agent's project folder
+(`.claude/skills/`, `.agents/skills/` for Codex and Gemini CLI, `.grok/skills/`),
+and `skills-lock.json` records the exact commit, so it can be committed and
+pinned with the project.
 
 ```sh
 npx skills add sgtkingo/Skilleto --skill skilleto -a claude-code
 ```
 
-For Codex use `-a codex`. The CLI is third-party npm code; it records the
-install in `skills-lock.json`.
-
-**Without Node.js**, use the installer for your shell. It never overwrites an
-existing skill.
-
-macOS, Linux, WSL, Git Bash:
+**Without Node.js**, the installers in `POC/` cover Claude Code and Codex
+(`SKILLETO_HOST=codex` or `both`) and also install for all projects:
 
 ```sh
+# macOS, Linux, WSL, Git Bash
 curl -fsSL https://raw.githubusercontent.com/sgtkingo/Skilleto/main/POC/install.sh | sh
 ```
 
-Windows PowerShell:
-
 ```powershell
+# Windows PowerShell
 irm https://raw.githubusercontent.com/sgtkingo/Skilleto/main/POC/install.ps1 | iex
 ```
 
-The installers also update an existing install (`SKILLETO_UPDATE=1`) and
-install for every project (`SKILLETO_SCOPE=global`); see the
-[PoC quick start](POC/README.md#quick-start) for these and other options.
+For the current project only, add `SKILLETO_SCOPE=project`. Run them again
+with `SKILLETO_UPDATE=1` to update; they never overwrite a changed skill.
+See the [PoC quick start](POC/README.md#quick-start) for all options.
 
 Then start a new agent session, give it a task and say *Use Skilleto*.
 
