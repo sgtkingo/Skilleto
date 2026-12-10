@@ -26,16 +26,42 @@ The MCP-backed MVP remains separate.
 
 ## Quick start
 
-Review [the skill](skills/skilleto/SKILL.md) and its references. Copy the
-**whole** `POC/skills/skilleto/` directory to one project target:
+From the root of the target project, run the installer for your shell:
 
-| Host | Destination |
-| --- | --- |
-| Codex | `<project>/.agents/skills/skilleto/` |
-| Claude Code | `<project>/.claude/skills/skilleto/` |
+```sh
+# macOS, Linux, WSL, Git Bash
+curl -fsSL https://raw.githubusercontent.com/sgtkingo/Skilleto/main/POC/install.sh | sh
+```
 
-Do not overwrite an existing skill. Start a new host session or refresh its
-skill inventory. Give the agent a task, then say:
+```powershell
+# Windows PowerShell 5.1 or PowerShell 7
+irm https://raw.githubusercontent.com/sgtkingo/Skilleto/main/POC/install.ps1 | iex
+```
+
+The installers ([install.sh](install.sh), [install.ps1](install.ps1)) download
+the repository archive from GitHub and copy the **whole** `skills/skilleto/`
+directory, references included. They need no npm, change nothing outside the
+project and stop if the skill already exists. Nothing from the archive is
+executed. Review them first if you prefer: download, read, then run the file.
+
+| Variable | Values | Default |
+| --- | --- | --- |
+| `SKILLETO_HOST` | `claude` → `.claude/skills/skilleto/`, `codex` → `.agents/skills/skilleto/`, `both` | `claude` |
+| `SKILLETO_REF` | Branch, tag or commit to install | `main` |
+
+For example `curl -fsSL …/install.sh | SKILLETO_HOST=codex sh`, or in
+PowerShell `$env:SKILLETO_HOST='codex'` before `irm … | iex`.
+
+With Node.js, the third-party Skills CLI installs the same files into the
+project and adds a `skills-lock.json`. It downloads and runs npm code:
+
+```sh
+npx skills add sgtkingo/Skilleto --skill skilleto -a claude-code
+# Codex: ... -a codex
+```
+
+Manual copy of `POC/skills/skilleto/` also works; see [DEPLOY.md](docs/DEPLOY.md).
+Start a new host session or refresh its skill inventory. Give the agent a task, then say:
 
 ```text
 Použij Skilleto.
@@ -51,10 +77,9 @@ The host may choose Skilleto during planning or code inspection. Native
 `$skilleto` (Codex) and `/skilleto` (Claude Code) are optional diagnostics.
 Without task context, Skilleto asks for the objective only.
 
-See [DEPLOY.md](docs/DEPLOY.md) for PowerShell/POSIX copy instructions,
-optional authorized CLI installation, verification and smoke tests. From this
-repository root the CLI source is `./POC`, not `.`. Skilleto has not been
-published to skills.sh by this implementation.
+See [DEPLOY.md](docs/DEPLOY.md) for manual copy instructions, CLI installation
+from a local checkout (source `./POC`, not `.`), verification and smoke tests.
+Skilleto is not listed on skills.sh; the CLI installs it from GitHub directly.
 
 ## Guarantees and limits
 

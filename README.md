@@ -49,6 +49,33 @@ The pure-skill PoC is implemented in [`POC/skills/skilleto/`](POC/skills/skillet
 See the [PoC quick start](POC/README.md), [deployment runbook](POC/docs/DEPLOY.md)
 and [verification results](POC/tests/results.md) for setup and current test coverage.
 
+## Install the PoC
+
+Run one command from the root of the project that should get Skilleto. It
+installs the skill for Claude Code into that project only, needs no npm and
+never overwrites an existing skill.
+
+**macOS, Linux, WSL, Git Bash:**
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/sgtkingo/Skilleto/main/POC/install.sh | sh
+```
+
+**Windows PowerShell:**
+
+```powershell
+irm https://raw.githubusercontent.com/sgtkingo/Skilleto/main/POC/install.ps1 | iex
+```
+
+**Alternative with Node.js** (runs the third-party [Skills CLI](https://github.com/vercel-labs/skills)):
+
+```sh
+npx skills add sgtkingo/Skilleto --skill skilleto -a claude-code
+```
+
+Start a new agent session, give it a task and say *Use Skilleto*. For Codex
+and other options see the [PoC quick start](POC/README.md#quick-start).
+
 ## What Skilleto is not
 
 Skilleto is **not** a new skill marketplace, a replacement for existing agents, or a mechanism for silently executing untrusted code. It is a **capability-management layer** that helps an agent use the right tools at the right time — and know when not to add more.

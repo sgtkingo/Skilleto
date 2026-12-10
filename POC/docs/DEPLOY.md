@@ -118,6 +118,12 @@ This is a **starter skeleton**, not the final fully tested `SKILL.md`; the actua
 - `security-policy.md`: untrusted-content boundary, provenance, script/dependency review, fail-closed behavior.
 - `provisioning.md`: approval wording, CLI commands, installation scopes, verification, collision policy, rollback.
 
+> **One-line install:** [`install.sh`](../install.sh) (POSIX shells) and
+> [`install.ps1`](../install.ps1) (PowerShell) download the repository archive
+> and copy the whole skill into the current project, without npm and without
+> overwriting. Commands are in the [PoC README](../README.md#quick-start).
+> Options A and B remain for manual and CLI-tracked installations.
+
 ## 3. Installation option A — manual copy (recommended for first PoC)
 
 Manual deployment avoids running the third-party Skills CLI **just to install Skilleto**. Place the **entire** skill directory (including `references/`) in the host's project-local skill location.
