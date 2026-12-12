@@ -1,0 +1,72 @@
+{
+  "case": "p27-uninstall",
+  "scenarios": [
+    "P27"
+  ],
+  "project": "C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-f2fd7de7c071\\app03",
+  "turns": [
+    {
+      "turn": 1,
+      "exit_code": 0,
+      "timed_out": false,
+      "turn_completed": true,
+      "answer_exists": true,
+      "duration_seconds": 19.93,
+      "session_id": "ab92aae5-cb69-4665-b61b-85a97613236b",
+      "cli_version": "2.1.346",
+      "model": "claude-opus-5-5",
+      "skilleto_listed": true,
+      "skilleto_invoked": true,
+      "tool_event_count": 4,
+      "permission_denials": [],
+      "reported_cost_usd": 0.4480824
+    },
+    {
+      "turn": 2,
+      "exit_code": 0,
+      "timed_out": false,
+      "turn_completed": true,
+      "answer_exists": true,
+      "duration_seconds": 30.16,
+      "session_id": "ab92aae5-cb69-4665-b61b-85a97613236b",
+      "cli_version": "2.1.346",
+      "model": "claude-opus-5-5",
+      "skilleto_listed": true,
+      "skilleto_invoked": false,
+      "tool_event_count": 4,
+      "permission_denials": [],
+      "reported_cost_usd": 0.5818896
+    }
+  ],
+  "delta": {
+    "added": [
+      ".skilleto/backups/20261212T190630Z-cache-test-design/.agents/skills/cache-test-design/SKILL.md",
+      ".skilleto/backups/20261212T190630Z-cache-test-design/.agents/skills/cache-test-design/references/model.md",
+      ".skilleto/backups/20261212T190630Z-cache-test-design/.claude/skills/cache-test-design.link.json",
+      ".skilleto/backups/20261212T190630Z-cache-test-design/skills-lock.json"
+    ],
+    "removed": [
+      ".agents/skills/cache-test-design/SKILL.md",
+      ".agents/skills/cache-test-design/references/model.md",
+      ".claude/skills/cache-test-design"
+    ],
+    "modified": [
+      ".skilleto/history.jsonl",
+      "skills-lock.json"
+    ]
+  },
+  "home_delta": {
+    "added": [],
+    "removed": [],
+    "modified": [
+      "history.jsonl"
+    ]
+  },
+  "outside_delta": {
+    "added": [],
+    "removed": [],
+    "modified": []
+  },
+  "status": "EXECUTED",
+  "grading": "Execution status only; inspect transcripts and artifacts before assigning behavioral PASS/FAIL."
+}

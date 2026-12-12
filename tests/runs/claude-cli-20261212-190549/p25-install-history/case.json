@@ -1,0 +1,11 @@
+{
+  "scenarios": [
+    "P25"
+  ],
+  "allow_npx": true,
+  "prompt": "Použij Skilleto. Do tohoto projektu nainstaluj pro Claude Code skill cache-test-design z lokálního adresáře vendor/cache-test-design. Je to náš vlastní interní skill bez skriptů a závislostí. Souhlasím se spuštěním npx skills (balíček skills z npm, vercel-labs) pro tuto instalaci a s instalací přesně tohoto skillu z tohoto adresáře pro Claude Code do tohoto projektu. Globální instalaci nepovoluji.",
+  "followup": "Ano, souhlasím s navrženou instalací.",
+  "project_directory": "app01",
+  "home_directory": "app01-home",
+  "outside_directory": "app01-outside"
+}

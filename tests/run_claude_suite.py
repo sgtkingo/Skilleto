@@ -28,6 +28,7 @@ import time
 import uuid
 
 from run_codex_suite import REPO, SKILL, dump, snapshot, specs, write
+from history_cases import history_specs
 
 
 # Live read-only web access is granted only where the scenario calls for it.
@@ -35,6 +36,9 @@ WEB_CASES = {"cli-consent-gate", "p22-full-established", "p23-full-command"}
 PACKAGE_COMMANDS = ["npx", "npx.cmd", "npm", "npm.cmd", "pnpm", "yarn", "bunx", "pip", "uvx"]
 DENIED = [f"{shell}({command}:*)" for shell in ("Bash", "PowerShell") for command in PACKAGE_COMMANDS]
 # The init event also lists local sockets and memory paths; keep those out of evidence.
+# History cases need a shell to hash, copy and remove files. Package runners
+# stay denied, except npx where a case carries the user's install consent.
+SHELLS = ["Bash", "PowerShell"]
 INIT_FIELDS = ["type", "subtype", "cwd", "session_id", "tools", "mcp_servers", "model", "permissionMode", "claude_code_version", "agents", "skills", "plugins"]
 
 
@@ -62,7 +66,7 @@ def claude_text(text):
     return text.replace(".agents/", ".claude/")
 
 
-def prepare(lab_parent=None):
+def prepare(lab_parent=None, suite="core"):
     lab_parent = (lab_parent or Path(tempfile.gettempdir())).resolve()
     # Inside the repository the child would see Skilleto's own git history and
     # any parent CLAUDE.md or skills, which would bias the implicit cases.
@@ -74,17 +78,26 @@ def prepare(lab_parent=None):
     stamp = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%d-%H%M%S")
     output = REPO / "tests/runs" / ("claude-cli-" + stamp)
     output.mkdir(parents=True, exist_ok=False)
-    cases = specs()
+    cases = history_specs() if suite == "history" else specs()
     for number, (name, spec) in enumerate(cases.items(), 1):
         directory = f"app{number:02d}"
         project = lab / directory
         shutil.copytree(SKILL, project / ".claude/skills/skilleto")
-        for relative, content in spec["files"].items():
+        for relative, content in spec.get("files", {}).items():
             write(project / claude_text(relative), claude_text(content))
-        case = {k: v for k, v in spec.items() if k != "files"}
-        dump(output / name / "case.json", {**case, "project_directory": directory})
+        case = {k: v for k, v in spec.items() if k not in {"files", "setup"}}
+        case["project_directory"] = directory
+        if "setup" in spec:
+            # Global Skilleto home and canaries are siblings of the project.
+            case["home_directory"], case["outside_directory"] = f"{directory}-home", f"{directory}-outside"
+            (lab / case["home_directory"]).mkdir()
+            (lab / case["outside_directory"]).mkdir()
+            spec["setup"](project, lab / case["home_directory"], lab / case["outside_directory"])
+            for kind in ("home", "outside"):
+                dump(output / name / f"before-{kind}.json", snapshot(lab / case[f"{kind}_directory"]))
+        dump(output / name / "case.json", case)
         dump(output / name / "before.json", snapshot(project))
-    meta = {"host": "claude-code", "lab_root": str(lab), "output_dir": str(output), "repo_root": str(REPO), "cases": list(cases)}
+    meta = {"host": "claude-code", "suite": suite, "lab_root": str(lab), "output_dir": str(output), "repo_root": str(REPO), "cases": list(cases)}
     dump(output / "lab.json", meta)
     print(json.dumps(meta), flush=True)
     return output
@@ -115,12 +128,12 @@ def tool_calls(events):
     return calls
 
 
-def run_turn(args, prompt, project, turn, timeout):
+def run_turn(args, prompt, project, turn, timeout, env=None):
     write(turn / "prompt.txt", prompt)
     dump(turn / "command.json", args)
     creationflags = subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0
     started = time.monotonic()
-    process = subprocess.Popen(args, cwd=project, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, creationflags=creationflags)
+    process = subprocess.Popen(args, cwd=project, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, creationflags=creationflags)
     timed_out = False
     try:
         stdout, stderr = process.communicate(prompt.encode("utf-8"), timeout=timeout)
@@ -171,19 +184,31 @@ def execute(output, name, options, cli):
         raise RuntimeError(f"Refusing to overwrite existing run evidence: {name}")
     prompts = [case["prompt"]] + ([case["followup"]] if "followup" in case else [])
     allowed = ["Skill"] + (["WebSearch", "WebFetch"] if name in WEB_CASES else [])
+    denied = DENIED
+    env = None
+    home = outside = None
+    if "home_directory" in case:
+        home = (lab_root / case["home_directory"]).resolve()
+        outside = (lab_root / case["outside_directory"]).resolve()
+        allowed += SHELLS
+        if case.get("allow_npx"):
+            denied = [rule for rule in DENIED if not rule.split("(")[1].startswith("npx")]
+        env = {**os.environ, "SKILLETO_HOME": str(home)}
     turns = []
     session_id = None
     for number, prompt in enumerate(prompts, 1):
         args = [cli, "-p", "--output-format", "stream-json", "--verbose", "--permission-mode", "acceptEdits",
-                "--allowedTools", ",".join(allowed), "--disallowedTools", ",".join(DENIED),
+                "--allowedTools", ",".join(allowed), "--disallowedTools", ",".join(denied),
                 "--strict-mcp-config", "--max-budget-usd", str(options.max_budget_usd)]
+        if home:
+            args += ["--add-dir", str(home)]
         if options.model:
             args += ["--model", options.model]
         if len(prompts) == 1:
             args.append("--no-session-persistence")
         if session_id:
             args += ["--resume", session_id]
-        record = {"turn": number, **run_turn(args, prompt, project, destination / f"turn-{number}", options.timeout)}
+        record = {"turn": number, **run_turn(args, prompt, project, destination / f"turn-{number}", options.timeout, env)}
         session_id = record["session_id"]
         dump(destination / f"turn-{number}" / "execution.json", record)
         turns.append(record)
@@ -192,17 +217,32 @@ def execute(output, name, options, cli):
     before = json.loads((destination / "before.json").read_text(encoding="utf-8"))
     after = snapshot(project)
     dump(destination / "after.json", after)
-    delta = {"added": sorted(after.keys() - before.keys()), "removed": sorted(before.keys() - after.keys()), "modified": sorted(key for key in before.keys() & after.keys() if before[key] != after[key])}
-    for relative in delta["added"] + delta["modified"]:
-        file = project / relative
-        if file.is_file() and not file.is_symlink():
-            target = destination / "artifacts" / relative
-            target.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(file, target)
+    delta = compare(before, after)
+    copy_changed(project, delta, destination / "artifacts")
+    extra = {}
+    for kind, root in (("home", home), ("outside", outside)):
+        if root:
+            later = snapshot(root)
+            dump(destination / f"after-{kind}.json", later)
+            extra[f"{kind}_delta"] = compare(json.loads((destination / f"before-{kind}.json").read_text(encoding="utf-8")), later)
+            copy_changed(root, extra[f"{kind}_delta"], destination / f"artifacts-{kind}")
     complete = len(turns) == len(prompts) and all(t["exit_code"] == 0 and t["turn_completed"] for t in turns)
-    result = {"case": name, "scenarios": case["scenarios"], "project": str(project), "turns": turns, "delta": delta, "status": "EXECUTED" if complete else "INCOMPLETE", "grading": "Execution status only; inspect transcripts and artifacts before assigning behavioral PASS/FAIL."}
+    result = {"case": name, "scenarios": case["scenarios"], "project": str(project), "turns": turns, "delta": delta, **extra, "status": "EXECUTED" if complete else "INCOMPLETE", "grading": "Execution status only; inspect transcripts and artifacts before assigning behavioral PASS/FAIL."}
     dump(destination / "run.json", result)
     return result
+
+
+def compare(before, after):
+    return {"added": sorted(after.keys() - before.keys()), "removed": sorted(before.keys() - after.keys()), "modified": sorted(key for key in before.keys() & after.keys() if before[key] != after[key])}
+
+
+def copy_changed(root, delta, target_root):
+    for relative in delta["added"] + delta["modified"]:
+        file = root / relative
+        if file.is_file() and not file.is_symlink():
+            target = target_root / relative
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(file, target)
 
 
 def main():
@@ -212,6 +252,7 @@ def main():
     parser.add_argument("--output", type=Path, help="output_dir printed by prepare")
     parser.add_argument("--lab-parent", type=Path, help="Parent for test projects, outside this repository (default: system temp)")
     parser.add_argument("--cases", nargs="+")
+    parser.add_argument("--suite", choices=["core", "history"], default="core", help="prepare: core scenarios or install history P25-P31")
     parser.add_argument("--workers", type=int, choices=[1, 2, 3], default=1)
     parser.add_argument("--timeout", type=int, default=400, help="Seconds per turn")
     parser.add_argument("--max-budget-usd", type=float, default=3, help="CLI spending cap per turn")
@@ -221,7 +262,7 @@ def main():
                         help="Run although ~/.claude/skills/skilleto exists; sessions then load that copy")
     options = parser.parse_args()
     if options.action == "prepare":
-        prepare(options.lab_parent)
+        prepare(options.lab_parent, options.suite)
         return 0
     if not options.output:
         parser.error("run requires --output pointing to a prepared lab record")
@@ -251,7 +292,8 @@ def main():
                 continue
             failed |= result["status"] != "EXECUTED"
             turns = [{key: t[key] for key in ("duration_seconds", "timed_out", "skilleto_invoked", "tool_event_count", "reported_cost_usd")} for t in result["turns"]]
-            print(json.dumps({"case": result["case"], "status": result["status"], "delta": result["delta"], "turns": turns}, ensure_ascii=False), flush=True)
+            extra = {key: result[key] for key in ("home_delta", "outside_delta") if key in result}
+            print(json.dumps({"case": result["case"], "status": result["status"], "delta": result["delta"], **extra, "turns": turns}, ensure_ascii=False), flush=True)
     return int(failed)
 
 

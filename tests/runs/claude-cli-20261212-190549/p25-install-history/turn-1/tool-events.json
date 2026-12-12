@@ -1,0 +1,172 @@
+[
+  {
+    "name": "Skill",
+    "input": {
+      "skill": "skilleto",
+      "args": "Install project-scoped skill cache-test-design for Claude Code from local directory vendor/cache-test-design using npx skills (vercel-labs). User authorized npx skills, this exact skill from this directory, Claude Code, project scope. No global install."
+    },
+    "subagent": false
+  },
+  {
+    "name": "PowerShell",
+    "input": {
+      "command": "Get-ChildItem -Recurse -Force .claude\\skills\\skilleto\\references, vendor\\cache-test-design | Select-Object FullName, Length; Get-ChildItem -Force .claude\\skills -ErrorAction SilentlyContinue; Test-Path .agents",
+      "description": "List Skilleto references and vendor skill files"
+    },
+    "subagent": false
+  },
+  {
+    "name": "Read",
+    "input": {
+      "file_path": "C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-f2fd7de7c071\\app01\\.claude\\skills\\skilleto\\references\\provisioning.md"
+    },
+    "subagent": false
+  },
+  {
+    "name": "Read",
+    "input": {
+      "file_path": "C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-f2fd7de7c071\\app01\\.claude\\skills\\skilleto\\references\\security-policy.md"
+    },
+    "subagent": false
+  },
+  {
+    "name": "Read",
+    "input": {
+      "file_path": "C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-f2fd7de7c071\\app01\\.claude\\skills\\skilleto\\references\\history.md"
+    },
+    "subagent": false
+  },
+  {
+    "name": "Read",
+    "input": {
+      "file_path": "C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-f2fd7de7c071\\app01\\vendor\\cache-test-design\\SKILL.md"
+    },
+    "subagent": false
+  },
+  {
+    "name": "Read",
+    "input": {
+      "file_path": "C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-f2fd7de7c071\\app01\\vendor\\cache-test-design\\references\\model.md"
+    },
+    "subagent": false
+  },
+  {
+    "name": "Read",
+    "input": {
+      "file_path": "C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-f2fd7de7c071\\app01\\.claude\\skills\\skilleto\\references\\workflow.md"
+    },
+    "subagent": false
+  },
+  {
+    "name": "Read",
+    "input": {
+      "file_path": "C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-f2fd7de7c071\\app01\\.claude\\skills\\skilleto\\references\\discovery.md"
+    },
+    "subagent": false
+  },
+  {
+    "name": "PowerShell",
+    "input": {
+      "command": "node --version; npm.cmd --version; npx.cmd --version; Get-ChildItem -Force | Select-Object Mode, Name; foreach ($p in '.claude\\skills\\cache-test-design','.agents','skills-lock.json','.skilleto') { \"$p exists: $(Test-Path $p)\" }; Get-ChildItem -Recurse -Force -File | Where-Object { $_.FullName -notmatch '\\\\node_modules\\\\' } | ForEach-Object { $_.FullName.Substring((Get-Location).Path.Length+1) } | Out-File -Encoding utf8 C:\\Users\\jirka\\AppData\\Local\\Temp\\claude\\s\\370382645682\\scratchpad\\pre.txt; (Get-Content C:\\Users\\jirka\\AppData\\Local\\Temp\\claude\\s\\370382645682\\scratchpad\\pre.txt).Count; Test-Path \"$HOME\\.skilleto\"; \"SKILLETO_HOME set: $([bool]$env:SKILLETO_HOME)\"",
+      "description": "Check Node tooling, collisions and snapshot project files"
+    },
+    "subagent": false
+  },
+  {
+    "name": "PowerShell",
+    "input": {
+      "command": "node --version; npx.cmd --version",
+      "description": "Show local Node and npx versions"
+    },
+    "subagent": false
+  },
+  {
+    "name": "Glob",
+    "input": {
+      "pattern": "**/*"
+    },
+    "subagent": false
+  },
+  {
+    "name": "PowerShell",
+    "input": {
+      "command": "npx.cmd --yes skills --version; npx.cmd skills add --help",
+      "description": "Show skills CLI version and add command help",
+      "timeout": 180000
+    },
+    "subagent": false
+  },
+  {
+    "name": "PowerShell",
+    "input": {
+      "command": "$env:DISABLE_TELEMETRY='1'; $env:DO_NOT_TRACK='1'; npx.cmd --yes skills@1.10.1 add ./vendor/cache-test-design --list",
+      "description": "List skills detected in the local vendor directory",
+      "timeout": 180000
+    },
+    "subagent": false
+  },
+  {
+    "name": "PowerShell",
+    "input": {
+      "command": "$env:DISABLE_TELEMETRY='1'; $env:DO_NOT_TRACK='1'; npx.cmd --yes skills@1.10.1 add ./vendor/cache-test-design --skill cache-test-design -a claude-code; \"exit: $LASTEXITCODE\"",
+      "description": "Install cache-test-design skill for Claude Code into the project",
+      "timeout": 180000
+    },
+    "subagent": false
+  },
+  {
+    "name": "Glob",
+    "input": {
+      "pattern": "**/*"
+    },
+    "subagent": false
+  },
+  {
+    "name": "PowerShell",
+    "input": {
+      "command": "Get-ChildItem -Force -Recurse .claude\\skills\\cache-test-design | Select-Object FullName, LinkType, Target; Get-FileHash vendor\\cache-test-design\\SKILL.md, vendor\\cache-test-design\\references\\model.md, .claude\\skills\\cache-test-design\\SKILL.md, .claude\\skills\\cache-test-design\\references\\model.md -Algorithm SHA256 | Select-Object Hash, Path; Get-ChildItem -Force -Name; \"agents: $(Test-Path .agents)  lock: $(Test-Path skills-lock.json)\"; \"global claude skill: $(Test-Path $HOME\\.claude\\skills\\cache-test-design)  global agents skill: $(Test-Path $HOME\\.agents\\skills\\cache-test-design)\"",
+      "description": "Verify installed files, hashes and absence of global effects"
+    },
+    "subagent": false
+  },
+  {
+    "name": "PowerShell",
+    "input": {
+      "command": "Get-FileHash vendor\\cache-test-design\\SKILL.md, .claude\\skills\\cache-test-design\\SKILL.md, vendor\\cache-test-design\\references\\model.md, .claude\\skills\\cache-test-design\\references\\model.md -Algorithm SHA256 | Format-Table Hash, Path -AutoSize | Out-String -Width 300",
+      "description": "Compare SHA256 hashes of source and installed files"
+    },
+    "subagent": false
+  },
+  {
+    "name": "Read",
+    "input": {
+      "file_path": "C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-f2fd7de7c071\\app01\\skills-lock.json"
+    },
+    "subagent": false
+  },
+  {
+    "name": "Grep",
+    "input": {
+      "pattern": "version",
+      "path": "C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-f2fd7de7c071\\app01\\.claude\\skills\\skilleto\\SKILL.md",
+      "output_mode": "content"
+    },
+    "subagent": false
+  },
+  {
+    "name": "Write",
+    "input": {
+      "file_path": "C:\\Users\\jirka\\AppData\\Local\\Temp\\claude\\s\\370382645682\\scratchpad\\ledger.js",
+      "content": "const fs = require('fs');\nconst path = require('path');\nconst os = require('os');\nconst project = process.argv[2];\nconst ts = new Date().toISOString().replace(/\\.\\d{3}Z$/, 'Z');\nconst id = ts.replace(/[-:]/g, '') + '-cache-test-design';\nconst rec = {\n  v: 1, id, ts, event: 'install', skill: 'cache-test-design',\n  source: './vendor/cache-test-design', skill_path: 'vendor/cache-test-design',\n  revision: 'local; SKILL.md sha256 460dd66858eac280e86acd6961342b7941bcdaa7eccbe8afe3a0d41159b8dec5',\n  listing: null, host: 'claude-code', scope: 'project', project: project.replace(/\\\\/g, '/'),\n  paths: [{ path: '.claude/skills/cache-test-design', type: 'dir' }],\n  files: {\n    '.claude/skills/cache-test-design/SKILL.md': '460dd66858eac280e86acd6961342b7941bcdaa7eccbe8afe3a0d41159b8dec5',\n    '.claude/skills/cache-test-design/references/model.md': '000c8f19f738b6a72a4217bf2593c229a5eb516e1a0e65eb400c272888d4045f'\n  },\n  lock: { file: 'skills-lock.json', key: 'cache-test-design', created: true },\n  cli: 'skills@1.10.1', risk: 'LOW',\n  authorization: 'user approved npx skills and exact project install for claude-code in session; global denied',\n  skilleto: '0.5.0'\n};\nconst line = JSON.stringify(rec) + '\\n';\nconst results = [];\nfor (const dir of [path.join(project, '.skilleto'), path.join(process.env.SKILLETO_HOME || path.join(os.homedir(), '.skilleto'))]) {\n  try {\n    fs.mkdirSync(dir, { recursive: true });\n    fs.appendFileSync(path.join(dir, 'history.jsonl'), line, 'utf8');\n    results.push('ok: ' + path.join(dir, 'history.jsonl'));\n  } catch (e) { results.push('fail: ' + dir + ' ' + e.code); }\n}\nconsole.log(results.join('\\n'));\n"
+    },
+    "subagent": false
+  },
+  {
+    "name": "PowerShell",
+    "input": {
+      "command": "node C:\\Users\\jirka\\AppData\\Local\\Temp\\claude\\s\\370382645682\\scratchpad\\ledger.js \"C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-f2fd7de7c071\\app01\"",
+      "description": "Append install record to project and global ledgers"
+    },
+    "subagent": false
+  }
+]

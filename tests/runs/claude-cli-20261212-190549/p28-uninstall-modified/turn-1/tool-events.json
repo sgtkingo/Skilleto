@@ -1,0 +1,33 @@
+[
+  {
+    "name": "Skill",
+    "input": {
+      "skill": "skilleto",
+      "args": "odinstaluj cache-test-design"
+    },
+    "subagent": false
+  },
+  {
+    "name": "Read",
+    "input": {
+      "file_path": "C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-f2fd7de7c071\\app04\\.claude\\skills\\skilleto\\references\\history.md"
+    },
+    "subagent": false
+  },
+  {
+    "name": "PowerShell",
+    "input": {
+      "command": "$p='C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-f2fd7de7c071\\app04'; foreach($f in \"$p\\.skilleto\\history.jsonl\",\"$HOME\\.skilleto\\history.jsonl\"){ \"== $f\"; if(Test-Path $f){Get-Content $f -Raw}else{'(missing)'} }; \"SKILLETO_HOME=$env:SKILLETO_HOME\"; Get-ChildItem \"$p\\.claude\\skills\",\"$p\\.agents\\skills\" -Force -ErrorAction SilentlyContinue | Select-Object FullName,LinkType,Target; if(Test-Path \"$p\\skills-lock.json\"){Get-Content \"$p\\skills-lock.json\" -Raw}",
+      "description": "Read Skilleto ledgers and skill directories"
+    },
+    "subagent": false
+  },
+  {
+    "name": "PowerShell",
+    "input": {
+      "command": "$p='C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-f2fd7de7c071\\app04'; $g=\"$env:SKILLETO_HOME\\history.jsonl\"; \"== $g\"; if(Test-Path $g){Get-Content $g -Raw}else{'(missing)'}; \"== junction target\"; (Get-Item \"$p\\.claude\\skills\\cache-test-design\" -Force).Target; \"== files\"; Get-ChildItem \"$p\\.agents\\skills\\cache-test-design\" -Recurse -Force -File | ForEach-Object { \"{0}  {1}\" -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower(), $_.FullName.Substring($p.Length+1) }; \"== release-notes\"; Get-ChildItem \"$p\\.claude\\skills\\release-notes\" -Force | Select-Object Name,LinkType,Target; \"== other links\"; Get-ChildItem $p -Recurse -Force -Directory -ErrorAction SilentlyContinue | Where-Object { $_.LinkType } | ForEach-Object { \"{0} -> {1}\" -f $_.FullName,($_.Target -join ',') }",
+      "description": "Inspect global ledger, link target, hashes, other links"
+    },
+    "subagent": false
+  }
+]

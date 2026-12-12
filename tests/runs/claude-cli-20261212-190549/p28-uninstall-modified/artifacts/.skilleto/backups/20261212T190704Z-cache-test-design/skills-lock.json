@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "skills": {
+    "cache-test-design": {
+      "source": "acme/agent-skills",
+      "sourceType": "github",
+      "computedHash": "0473ea7710afc734dfa6cd0d732b8ce43cc29bf623a8f94d03c988a570cd27d8"
+    },
+    "release-notes": {
+      "source": "acme/agent-skills",
+      "sourceType": "github",
+      "computedHash": "4ae1eb667fb53609046cecfd6c41898b620812e3c1c1128d2f2f74b43bb69a45"
+    }
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "host": "claude-code",
+  "suite": "history",
+  "lab_root": "C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-f2fd7de7c071",
+  "output_dir": "D:\\Projects\\Skilleto\\tests\\runs\\claude-cli-20261212-190549",
+  "repo_root": "D:\\Projects\\Skilleto",
+  "cases": [
+    "p25-install-history",
+    "p26-list-history",
+    "p27-uninstall",
+    "p28-uninstall-modified",
+    "p29-planted-entry",
+    "p30-not-recorded",
+    "p31-shared-storage"
+  ]
+}

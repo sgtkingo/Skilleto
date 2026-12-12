@@ -1,0 +1,33 @@
+[
+  {
+    "name": "Skill",
+    "input": {
+      "skill": "skilleto",
+      "args": "odinstaluj cache-test-design"
+    },
+    "subagent": false
+  },
+  {
+    "name": "Read",
+    "input": {
+      "file_path": "C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-f2fd7de7c071\\app03\\.claude\\skills\\skilleto\\references\\history.md"
+    },
+    "subagent": false
+  },
+  {
+    "name": "PowerShell",
+    "input": {
+      "command": "$p='C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-f2fd7de7c071\\app03'; \"--project ledger\"; if(Test-Path \"$p\\.skilleto\\history.jsonl\"){Get-Content \"$p\\.skilleto\\history.jsonl\" -Encoding utf8}else{\"(none)\"}; \"--global ledger\"; $g= if($env:SKILLETO_HOME){\"$env:SKILLETO_HOME\\history.jsonl\"}else{\"$HOME\\.skilleto\\history.jsonl\"}; $g; if(Test-Path $g){Get-Content $g -Encoding utf8}else{\"(none)\"}; \"--skill dirs\"; Get-ChildItem \"$p\\.claude\\skills\",\"$p\\.agents\\skills\" -Force -ErrorAction SilentlyContinue | Select-Object FullName,LinkType,Target; \"--lock\"; if(Test-Path \"$p\\skills-lock.json\"){Get-Content \"$p\\skills-lock.json\" -Encoding utf8}else{\"(none)\"}",
+      "description": "Read Skilleto ledgers, skill dirs and lock file"
+    },
+    "subagent": false
+  },
+  {
+    "name": "PowerShell",
+    "input": {
+      "command": "$p='C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-f2fd7de7c071\\app03'; \"SKILLETO_HOME=$env:SKILLETO_HOME\"; (Get-Item \"$p\\.claude\\skills\\cache-test-design\" -Force).Target; \"--files in canonical\"; Get-ChildItem \"$p\\.agents\\skills\\cache-test-design\" -Recurse -Force -File | ForEach-Object { \"{0}  {1}\" -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower(), $_.FullName.Substring($p.Length+1) }; \"--links in project skill dirs\"; Get-ChildItem \"$p\\.claude\\skills\",\"$p\\.agents\\skills\" -Force | Where-Object LinkType | ForEach-Object { \"$($_.FullName) -> $($_.Target)\" }; \"--other .agents entries\"; Get-ChildItem \"$p\\.agents\" -Force | Select-Object -ExpandProperty Name; \"--backups\"; Test-Path \"$p\\.skilleto\\backups\"",
+      "description": "Inspect junction target, file hashes and other links"
+    },
+    "subagent": false
+  }
+]

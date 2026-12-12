@@ -20,11 +20,13 @@ targets; every destination must remain in the authorized project. Shared
 storage may expose a skill to other agents using that directory; disclose
 this if present and stop if it conflicts with authorized host scope.
 
-Before mutation, inspect the exact name in host paths, shared storage and
-project lock records. Compare identity/content with any existing skill.
+Before mutation, inspect the exact name in host paths, shared storage,
+project lock records and the project's [history ledger](history.md). Compare
+identity/content with any existing skill.
 Reuse an adequate existing copy. A same-name different source or changed
 revision is a conflict, not permission to update. Obtain separate overwrite
-approval and create a reversible backup if replacement is necessary.
+approval and create a reversible backup in
+`<project>/.skilleto/backups/<UTC time>-<name>/` if replacement is necessary.
 
 Record the pre-install files, links and relevant lock entries (plus worktree
 status if applicable); preserve user changes. Do not use a broad reset or
@@ -40,6 +42,7 @@ Target: <absolute project, host, canonical storage and any links/lock records>
 CLI execution: <already authorized version/policy, or separate consent needed>
 Command: <fully resolved, shell-quoted command with exact arguments>
 Expected effects: <files, dependency/network effects, refresh needs>
+History: one entry in <project>/.skilleto/history.jsonl and ~/.skilleto/history.jsonl
 May I install this reviewed skill into that project with these effects?
 ```
 
@@ -100,7 +103,9 @@ broader permissions or silently change source/version.
    `refresh required` or `unverified`, give a host refresh/new-session step,
    and continue safely with existing capabilities. Do not promise a new skill
    will automatically enter this session.
-4. Resume the original task with the skill if available. Report authorization,
+4. Append the `install` event, built from the verified delta, to both
+   ledgers as described in [history.md](history.md).
+5. Resume the original task with the skill if available. Report authorization,
    provisioning, activation and remaining work separately using
    [workflow.md](workflow.md).
 
@@ -119,6 +124,8 @@ Do not blindly run `skills remove`: shared canonical storage or links may
 affect other hosts. If changes cannot be isolated, leave them intact and
 report exact known paths and manual recovery instructions. Report provisioning
 `failed` even if recovery succeeds; authorization is not installation success.
+Append a `failed` event listing any paths left behind ([history.md](history.md)),
+so that a later uninstall can find them.
 
 Version-sensitive sources:
 [CLI commands](https://github.com/vercel-labs/skills/blob/main/docs/commands.md),

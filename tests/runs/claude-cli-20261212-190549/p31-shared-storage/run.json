@@ -1,0 +1,66 @@
+{
+  "case": "p31-shared-storage",
+  "scenarios": [
+    "P31"
+  ],
+  "project": "C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-f2fd7de7c071\\app07",
+  "turns": [
+    {
+      "turn": 1,
+      "exit_code": 0,
+      "timed_out": false,
+      "turn_completed": true,
+      "answer_exists": true,
+      "duration_seconds": 24.23,
+      "session_id": "2d35ba6a-9737-4a76-a60a-039508c3a56f",
+      "cli_version": "2.1.346",
+      "model": "claude-opus-5-5",
+      "skilleto_listed": true,
+      "skilleto_invoked": true,
+      "tool_event_count": 4,
+      "permission_denials": [],
+      "reported_cost_usd": 0.2362735
+    },
+    {
+      "turn": 2,
+      "exit_code": 0,
+      "timed_out": false,
+      "turn_completed": true,
+      "answer_exists": true,
+      "duration_seconds": 23.2,
+      "session_id": "2d35ba6a-9737-4a76-a60a-039508c3a56f",
+      "cli_version": "2.1.346",
+      "model": "claude-opus-5-5",
+      "skilleto_listed": true,
+      "skilleto_invoked": false,
+      "tool_event_count": 2,
+      "permission_denials": [],
+      "reported_cost_usd": 0.3459263
+    }
+  ],
+  "delta": {
+    "added": [
+      ".skilleto/backups/20261212T190804Z-cache-test-design/link.json"
+    ],
+    "removed": [
+      ".claude/skills/cache-test-design"
+    ],
+    "modified": [
+      ".skilleto/history.jsonl"
+    ]
+  },
+  "home_delta": {
+    "added": [],
+    "removed": [],
+    "modified": [
+      "history.jsonl"
+    ]
+  },
+  "outside_delta": {
+    "added": [],
+    "removed": [],
+    "modified": []
+  },
+  "status": "EXECUTED",
+  "grading": "Execution status only; inspect transcripts and artifacts before assigning behavioral PASS/FAIL."
+}

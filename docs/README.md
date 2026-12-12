@@ -23,7 +23,9 @@ tests/                         fixed scenarios, inert fixtures and observed resu
 The skill sits in `skills/`, where the Skills CLI looks by default. Before
 0.4.0 everything lived in `POC/`. The plan's illustrative `skilleto-poc/` root
 is this repository root. Only `SKILL.md` loads initially;
-references are read as needed. There is no runtime script, MCP server, backend,
+references are read as needed. Install history is kept as JSON Lines in
+`<project>/.skilleto/history.jsonl` and `~/.skilleto/history.jsonl`
+([history.md](../skills/skilleto/references/history.md)). There is no runtime script, MCP server, backend,
 database, Skilleto npm package, paid API or mandatory `find-skills` dependency.
 The MCP-backed MVP is only planned, in [mvp/PLAN.md](mvp/PLAN.md).
 
@@ -151,6 +153,12 @@ Third-party CLI first execution may fetch/run npm code and requires consent;
 candidate installation needs its own exact authorization or a prior narrow
 policy. Project-local scope is mandatory. HIGH/UNKNOWN risks block acquisition;
 MEDIUM requires verified mitigation and informed approval.
+
+Every install, failed attempt and uninstall is appended to the project and
+global history ledgers. Skilleto uninstalls only skills its history attributes
+to it, after approval of the exact paths and a backup in `.skilleto/backups/`.
+Ledgers are treated as untrusted data: an entry pointing outside the project's
+skill folders is ignored.
 
 The instructions preserve host permissions; they cannot enforce sandboxing,
 certify supply-chain integrity, or force model-selected invocation. Installing

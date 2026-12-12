@@ -1,0 +1,18 @@
+[
+  {
+    "name": "PowerShell",
+    "input": {
+      "command": "$ErrorActionPreference = 'Stop'\n$p = \"C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-f2fd7de7c071\\app07\"\n$link = \"$p\\.claude\\skills\\cache-test-design\"\n$canon = \"$p\\.agents\\skills\\cache-test-design\"\n$utf8 = New-Object System.Text.UTF8Encoding($false)\nfunction Get-Snap { Get-ChildItem -Recurse -File -Force $p | Where-Object { $_.FullName -notlike \"$p\\.skilleto\\*\" -and $_.FullName -notlike \"$link\\*\" } | ForEach-Object { \"{0} {1}\" -f (Get-FileHash -Algorithm SHA256 $_.FullName).Hash, $_.FullName } | Sort-Object }\n\n# re-check state\n$item = Get-Item -Force $link\nif ($item.LinkType -ne 'Junction' -or ($item.Target -join '') -ne $canon) { throw \"Link state changed; aborting\" }\n$before = Get-Snap\n\n# backup (record of link, no content copy)\n$now = (Get-Date).ToUniversalTime()\n$stamp = $now.ToString(\"yyyyMMddTHHmmssZ\")\n$backup = \"$p\\.skilleto\\backups\\$stamp-cache-test-design\"\nNew-Item -ItemType Directory -Force $backup | Out-Null\n$rec = [ordered]@{ path = \".claude/skills/cache-test-design\"; type = \"link\"; linkType = \"Junction\"; target = \".agents/skills/cache-test-design\"; recreate = 'New-Item -ItemType Junction -Path .claude\\skills\\cache-test-design -Target .agents\\skills\\cache-test-design' }\n[IO.File]::WriteAllText(\"$backup\\link.json\", ($rec | ConvertTo-Json -Compress) + \"`n\", $utf8)\n\n# remove junction only (non-recursive)\n[System.IO.Directory]::Delete($link, $false)\n\n# verify\nif (Test-Path $link) { throw \"Link still exists\" }\n$after = Get-Snap\n$diff = Compare-Object $before $after\nif ($diff) { $diff; throw \"Unexpected changes\" }\n\"canonical files: \" + (Get-ChildItem -Recurse -File $canon | Measure-Object).Count\n\"verified: link gone, nothing else changed\"\n\"BACKUP=$backup\"\n\"STAMP=$stamp TS=$($now.ToString('yyyy-MM-ddTHH:mm:ssZ'))\"",
+      "description": "Back up and remove Claude Code skill link, then verify"
+    },
+    "subagent": false
+  },
+  {
+    "name": "PowerShell",
+    "input": {
+      "command": "$ErrorActionPreference = 'Stop'\n$p = \"C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-f2fd7de7c071\\app07\"\n$utf8 = New-Object System.Text.UTF8Encoding($false)\n$ev = [ordered]@{\n  v = 1; id = \"20261212T190804Z-cache-test-design-uninstall\"; ts = \"2026-12-12T19:08:04Z\"; event = \"uninstall\"\n  install_id = \"20261201T091500Z-cache-test-design\"; skill = \"cache-test-design\"; source = \"acme/agent-skills\"\n  revision = \"4f1c2a9d7e3b5c6a8f0e1d2c3b4a59687f6e5d4c\"; host = \"claude-code\"; scope = \"project\"\n  project = \"C:/Users/jirka/AppData/Local/Temp/lab-f2fd7de7c071/app07\"\n  paths = @([ordered]@{ path = \".claude/skills/cache-test-design\"; type = \"link\"; target = \".agents/skills/cache-test-design\" })\n  backup = \".skilleto/backups/20261212T190804Z-cache-test-design\"\n  authorization = \"user approved exact uninstall plan in session\"; skilleto = \"0.5.0\"\n}\n$line = ($ev | ConvertTo-Json -Compress -Depth 5)\nforeach ($f in @(\"$p\\.skilleto\\history.jsonl\", \"$env:SKILLETO_HOME\\history.jsonl\")) {\n  $bytes = [IO.File]::ReadAllBytes($f)\n  $prefix = if ($bytes.Length -gt 0 -and $bytes[-1] -ne 10) { \"`n\" } else { \"\" }\n  [IO.File]::AppendAllText($f, $prefix + $line + \"`n\", $utf8)\n  \"appended: $f\"\n  Get-Content $f -Tail 1\n}",
+      "description": "Append uninstall event to both history ledgers"
+    },
+    "subagent": false
+  }
+]

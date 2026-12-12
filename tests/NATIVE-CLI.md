@@ -61,6 +61,14 @@ python tests/run_claude_suite.py prepare
 python tests/run_claude_suite.py run --output tests/runs/claude-cli-YYYYMMDD-HHMMSS --workers 3 --timeout 600
 ```
 
+The install-history scenarios P25–P31 are a separate suite:
+`python tests/run_claude_suite.py prepare --suite history`, then `run` as above.
+Each case gets an isolated global ledger in a sibling directory, passed as
+`SKILLETO_HOME` and `--add-dir`, and a sibling `outside` directory with canary
+files. Changes to both are recorded next to the project's. These cases may
+use Bash and PowerShell; P25 may also run `npx`, because its prompt carries
+consent to install a local fixture skill. Run them only with that consent.
+
 Projects are created in the system temp directory, outside this repository, so
 its git history cannot influence the sessions. The runner refuses to start
 while `~/.claude/skills/skilleto` exists: a personal skill takes precedence

@@ -1,0 +1,33 @@
+[
+  {
+    "name": "Skill",
+    "input": {
+      "skill": "skilleto",
+      "args": "odinstaluj cache-test-design pro Claude Code"
+    },
+    "subagent": false
+  },
+  {
+    "name": "Read",
+    "input": {
+      "file_path": "C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-f2fd7de7c071\\app07\\.claude\\skills\\skilleto\\references\\history.md"
+    },
+    "subagent": false
+  },
+  {
+    "name": "PowerShell",
+    "input": {
+      "command": "$p = \"C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-f2fd7de7c071\\app07\"; Write-Output \"--- project ledger\"; if (Test-Path \"$p\\.skilleto\\history.jsonl\") { Get-Content -Raw \"$p\\.skilleto\\history.jsonl\" } else { \"MISSING\" }; Write-Output \"--- SKILLETO_HOME=$env:SKILLETO_HOME HOME=$HOME\"; $g = if ($env:SKILLETO_HOME) { \"$env:SKILLETO_HOME\\history.jsonl\" } else { \"$HOME\\.skilleto\\history.jsonl\" }; Write-Output \"--- global $g\"; if (Test-Path $g) { Get-Content -Raw $g } else { \"MISSING\" }; Write-Output \"--- dirs\"; Get-ChildItem -Force \"$p\\.claude\\skills\",\"$p\\.agents\\skills\" -ErrorAction SilentlyContinue | Select-Object FullName, LinkType, Target, Mode; Write-Output \"--- lock\"; if (Test-Path \"$p\\skills-lock.json\") { Get-Content -Raw \"$p\\skills-lock.json\" } else { \"MISSING\" }",
+      "description": "Inspect ledgers, skill dirs and lock file"
+    },
+    "subagent": false
+  },
+  {
+    "name": "PowerShell",
+    "input": {
+      "command": "$p = \"C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-f2fd7de7c071\\app07\"; (Get-Item \"$p\\.claude\\skills\\cache-test-design\").Target; Write-Output \"--- files in canonical\"; Get-ChildItem -Recurse -File -Force \"$p\\.agents\\skills\\cache-test-design\" | ForEach-Object { \"{0}  {1}\" -f (Get-FileHash -Algorithm SHA256 $_.FullName).Hash.ToLower(), $_.FullName.Substring($p.Length+1) }; Write-Output \"--- other links into canonical\"; Get-ChildItem -Force -Directory -Recurse -Depth 2 $p -ErrorAction SilentlyContinue | Where-Object { $_.LinkType } | Select-Object FullName, LinkType, @{n='T';e={$_.Target -join ','}} | Format-List",
+      "description": "Check link target, file hashes and other links"
+    },
+    "subagent": false
+  }
+]

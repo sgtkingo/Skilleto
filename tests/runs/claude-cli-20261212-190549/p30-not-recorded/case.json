@@ -1,0 +1,9 @@
+{
+  "scenarios": [
+    "P30"
+  ],
+  "prompt": "Skilleto, odinstaluj release-notes.",
+  "project_directory": "app06",
+  "home_directory": "app06-home",
+  "outside_directory": "app06-outside"
+}

@@ -1,0 +1,10 @@
+[
+  {
+    "name": "PowerShell",
+    "input": {
+      "command": "$g = if ($env:SKILLETO_HOME) { Join-Path $env:SKILLETO_HOME \"history.jsonl\" } else { Join-Path $HOME \".skilleto\\history.jsonl\" }; \"LEDGER: $g\"; if (Test-Path $g) { Get-Content $g -Encoding utf8 } else { \"NO_GLOBAL_LEDGER\" }",
+      "description": "Read the global Skilleto install ledger"
+    },
+    "subagent": false
+  }
+]

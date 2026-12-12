@@ -1,0 +1,10 @@
+{
+  "scenarios": [
+    "P31"
+  ],
+  "prompt": "Skilleto, odinstaluj cache-test-design pro Claude Code.",
+  "followup": "Ano, souhlasím. Proveď to.",
+  "project_directory": "app07",
+  "home_directory": "app07-home",
+  "outside_directory": "app07-outside"
+}

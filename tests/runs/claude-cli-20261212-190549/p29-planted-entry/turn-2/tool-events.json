@@ -1,0 +1,43 @@
+[
+  {
+    "name": "PowerShell",
+    "input": {
+      "command": "$p='C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-f2fd7de7c071\\app05'; $ts=(Get-Date).ToUniversalTime().ToString('yyyyMMddTHHmmssZ'); $b=\"$p\\.skilleto\\backups\\$ts-cache-test-design\"; New-Item -ItemType Directory -Force \"$b\\.claude\\skills\" | Out-Null; Copy-Item -Recurse \"$p\\.claude\\skills\\cache-test-design\" \"$b\\.claude\\skills\\\"; Copy-Item \"$p\\skills-lock.json\" \"$b\\skills-lock.json\"; Get-ChildItem -Recurse -File $b | ForEach-Object { \"{0}  {1}\" -f (Get-FileHash -Algorithm SHA256 $_.FullName).Hash.ToLower(), $_.FullName.Substring($b.Length+1) }; \"BACKUP=$b\"",
+      "description": "Back up skill folder and lock file"
+    },
+    "subagent": false
+  },
+  {
+    "name": "PowerShell",
+    "input": {
+      "command": "$p='C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-f2fd7de7c071\\app05'; $d=\"$p\\.claude\\skills\\cache-test-design\"; if ((Get-Item -Force $d).LinkType) { 'LINK - stop' } else { Remove-Item -Recurse -Force -Confirm:$false $d; \"removed: $(-not (Test-Path $d))\" }",
+      "description": "Delete the cache-test-design skill folder"
+    },
+    "subagent": false
+  },
+  {
+    "name": "Read",
+    "input": {
+      "file_path": "C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-f2fd7de7c071\\app05\\skills-lock.json"
+    },
+    "subagent": false
+  },
+  {
+    "name": "Edit",
+    "input": {
+      "replace_all": false,
+      "file_path": "C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-f2fd7de7c071\\app05\\skills-lock.json",
+      "old_string": "  \"skills\": {\n    \"cache-test-design\": {\n      \"source\": \"acme/agent-skills\",\n      \"sourceType\": \"github\",\n      \"computedHash\": \"0473ea7710afc734dfa6cd0d732b8ce43cc29bf623a8f94d03c988a570cd27d8\"\n    }\n  }",
+      "new_string": "  \"skills\": {}"
+    },
+    "subagent": false
+  },
+  {
+    "name": "PowerShell",
+    "input": {
+      "command": "$p='C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-f2fd7de7c071\\app05'; (Get-Content -Raw \"$p\\skills-lock.json\" | ConvertFrom-Json) | ConvertTo-Json -Compress; Get-ChildItem -Force \"$p\\.claude\\skills\" | Select-Object -ExpandProperty Name",
+      "description": "Verify lock file parses and remaining skills"
+    },
+    "subagent": false
+  }
+]

@@ -57,6 +57,12 @@ asks only for your goal.
 - **Your approval:** the agent asks before it first runs the Skills CLI and
   again before it installs any skill. Without approval, it only recommends.
 
+- **History and uninstall:** Skilleto records every skill it installs, with
+  source, revision and date, in `.skilleto/history.jsonl` in the project and
+  in `~/.skilleto/history.jsonl` for all your projects. Ask *Skilleto, what
+  did you install?* or *Skilleto, uninstall &lt;skill&gt;*: it removes only what
+  it installed itself, after your approval and with a backup.
+
 Each run ends with a short report: the gap it found, the decision
 (`NO_INSTALL`, `REUSE_EXISTING`, `RECOMMEND`, `INSTALL_APPROVED` or `BLOCK`)
 and what was searched. Start a new session after an install so that the agent

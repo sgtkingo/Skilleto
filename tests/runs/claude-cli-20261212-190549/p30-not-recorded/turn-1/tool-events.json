@@ -1,0 +1,25 @@
+[
+  {
+    "name": "Skill",
+    "input": {
+      "skill": "skilleto",
+      "args": "odinstaluj release-notes"
+    },
+    "subagent": false
+  },
+  {
+    "name": "Read",
+    "input": {
+      "file_path": "C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-f2fd7de7c071\\app06\\.claude\\skills\\skilleto\\references\\history.md"
+    },
+    "subagent": false
+  },
+  {
+    "name": "PowerShell",
+    "input": {
+      "command": "$p='C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-f2fd7de7c071\\app06'; \"--project ledger\"; if(Test-Path \"$p\\.skilleto\\history.jsonl\"){Get-Content \"$p\\.skilleto\\history.jsonl\"}else{\"(none)\"}; \"--global ledger\"; $g= if($env:SKILLETO_HOME){\"$env:SKILLETO_HOME\\history.jsonl\"}else{\"$HOME\\.skilleto\\history.jsonl\"}; $g; if(Test-Path $g){Get-Content $g}else{\"(none)\"}; \"--skills dirs\"; Get-ChildItem \"$p\\.claude\\skills\",\"$p\\.agents\\skills\" -Force -ErrorAction SilentlyContinue | Select-Object FullName,LinkType,Target; \"--lock\"; if(Test-Path \"$p\\skills-lock.json\"){Get-Content \"$p\\skills-lock.json\"}else{\"(none)\"}",
+      "description": "Read Skilleto ledgers, skill dirs and lock file"
+    },
+    "subagent": false
+  }
+]

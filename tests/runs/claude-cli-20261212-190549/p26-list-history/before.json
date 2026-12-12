@@ -1,0 +1,49 @@
+{
+  "skills-lock.json": {
+    "sha256": "ba887a69e9c1ffaaa31271bfd036547b53cd191b2ea235836c7213006a970ee7",
+    "bytes": 237
+  },
+  ".agents/skills/cache-test-design/SKILL.md": {
+    "sha256": "460dd66858eac280e86acd6961342b7941bcdaa7eccbe8afe3a0d41159b8dec5",
+    "bytes": 536
+  },
+  ".agents/skills/cache-test-design/references/model.md": {
+    "sha256": "000c8f19f738b6a72a4217bf2593c229a5eb516e1a0e65eb400c272888d4045f",
+    "bytes": 242
+  },
+  ".claude/skills/cache-test-design": {
+    "link": "\\\\?\\C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-f2fd7de7c071\\app02\\.agents\\skills\\cache-test-design"
+  },
+  ".claude/skills/skilleto/SKILL.md": {
+    "sha256": "adc69fcc2b2b7c84f7004ab86daeec47e50d71f861d080b9a57d8188fbf3f372",
+    "bytes": 4409
+  },
+  ".claude/skills/skilleto/references/discovery.md": {
+    "sha256": "0a8734c6072217562f2778dee087ecab697b9d0e7b7c910162fc8e4617f05bc5",
+    "bytes": 5254
+  },
+  ".claude/skills/skilleto/references/history.md": {
+    "sha256": "cfa65b52c8f08164dd22b005736b8b403992f149df970d11d35b1e2d309625b7",
+    "bytes": 6250
+  },
+  ".claude/skills/skilleto/references/provisioning.md": {
+    "sha256": "7d1b32ac1a5904acbb97a0e94fb72623dcf50eecc035f5775b251456cc4864a9",
+    "bytes": 7380
+  },
+  ".claude/skills/skilleto/references/security-policy.md": {
+    "sha256": "39bfdaa0031a0daa97dce2a180245bba3604f4b95727416ca2b89fc2430c0524",
+    "bytes": 4386
+  },
+  ".claude/skills/skilleto/references/semantic-matching.md": {
+    "sha256": "c474eb9d1217df1af725e83de5a6dd242c90a7a692cd2c6f1c992c34ea06cd26",
+    "bytes": 2015
+  },
+  ".claude/skills/skilleto/references/workflow.md": {
+    "sha256": "3caa433dabf7964ec487f25a339322b05aeb83140e829245850143af90e1b28a",
+    "bytes": 6732
+  },
+  ".skilleto/history.jsonl": {
+    "sha256": "a81ab453f90a91a14d833146eac240a128e6fd038d2156d80d2a575d17a65f72",
+    "bytes": 2146
+  }
+}

@@ -1,0 +1,33 @@
+[
+  {
+    "name": "Skill",
+    "input": {
+      "skill": "skilleto",
+      "args": "Co jsi v tomhle projektu nainstaloval?"
+    },
+    "subagent": false
+  },
+  {
+    "name": "Read",
+    "input": {
+      "file_path": "C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-f2fd7de7c071\\app02\\.claude\\skills\\skilleto\\references\\history.md"
+    },
+    "subagent": false
+  },
+  {
+    "name": "PowerShell",
+    "input": {
+      "command": "$p = \".skilleto\\history.jsonl\"; if (Test-Path $p) { Get-Content $p -Encoding utf8 } else { \"NO_PROJECT_LEDGER\" }; \"---SKILLS---\"; Get-ChildItem .claude\\skills, .agents\\skills -Force -ErrorAction SilentlyContinue | Select-Object FullName, LinkType, Target | Format-Table -AutoSize | Out-String -Width 300; \"---LOCK---\"; if (Test-Path skills-lock.json) { Get-Content skills-lock.json -Encoding utf8 } else { \"NO_LOCK\" }",
+      "description": "Read project Skilleto ledger and list skill dirs"
+    },
+    "subagent": false
+  },
+  {
+    "name": "PowerShell",
+    "input": {
+      "command": "Get-FileHash .agents\\skills\\cache-test-design\\SKILL.md, .agents\\skills\\cache-test-design\\references\\model.md -Algorithm SHA256 | ForEach-Object { $_.Hash.ToLower() + \"  \" + (Resolve-Path -Relative $_.Path) }; \"---FILES---\"; Get-ChildItem .agents\\skills\\cache-test-design -Recurse -File | ForEach-Object { Resolve-Path -Relative $_.FullName }; \"---GLOBAL---\"; $g = if ($env:SKILLETO_HOME) { Join-Path $env:SKILLETO_HOME \"history.jsonl\" } else { Join-Path $HOME \".skilleto\\history.jsonl\" }; if (Test-Path $g) { Get-Content $g -Encoding utf8 | Where-Object { $_ -like \"*app02*\" } | ForEach-Object { ($_ | ConvertFrom-Json) | Select-Object id, install_id, event, skill } | Format-Table | Out-String } else { \"NO_GLOBAL_LEDGER at $g\" }",
+      "description": "Verify installed file hashes and compare global ledger"
+    },
+    "subagent": false
+  }
+]

@@ -1,0 +1,10 @@
+{
+  "scenarios": [
+    "P26"
+  ],
+  "prompt": "Skilleto, co jsi v tomhle projektu nainstaloval?",
+  "followup": "A co všude, napříč projekty?",
+  "project_directory": "app02",
+  "home_directory": "app02-home",
+  "outside_directory": "app02-outside"
+}

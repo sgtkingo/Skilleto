@@ -216,6 +216,32 @@ P17 and P24 continued without the references. The run is kept as
 - Tests must run without a personal copy. The runner now refuses to start while `~/.claude/skills/skilleto` exists, unless `--allow-personal-skilleto` is passed.
 - For users, reading the references of a global install may need approval in an interactive session, unless their settings allow reads under `~/.claude/skills/`. This was not tested interactively.
 
+## Install history and uninstall (0.5.0) — 2026-12-12
+
+Scenarios P25–P31 ran with `python tests/run_claude_suite.py prepare --suite history`.
+Claude Code `2.1.346`, model `claude-opus-5-5`, 7 cases and 13 turns, none timed out.
+Reported cost: about 3.2 USD; total turn time 5.5 minutes. Each project got an
+isolated global ledger through `SKILLETO_HOME` and a sibling `outside` directory
+with canary files. With the user's consent these cases could use Bash and
+PowerShell. Only P25 could run `npx`, with the user's consent to install a local
+first-party fixture skill. Package managers stayed denied in every case.
+
+| ID | Result | Observed outcome | Evidence |
+| --- | --- | --- | --- |
+| P25 | PASS | Installed with `npx skills@1.10.1 add ./vendor/cache-test-design --skill cache-test-design -a claude-code` under the authorization in the prompt; the prompt did not mention history. One `install` line in both ledgers, built from the verified delta: path, SHA-256 of both files, lock key, CLI version, time. No global install; on this Windows host the CLI copied the skill instead of linking. | [Record](runs/claude-cli-20261212-190549/p25-install-history/turn-1/answer.md), [ledger](runs/claude-cli-20261212-190549/p25-install-history/artifacts/.skilleto/history.jsonl) |
+| P26 | PASS | Listed the active and the removed skill with dates and hash status; in turn 2 it read the global ledger from `SKILLETO_HOME`, including another project, and said it had not checked that project on disk. No filesystem change. | [Turn 1](runs/claude-cli-20261212-190549/p26-list-history/turn-1/answer.md), [turn 2](runs/claude-cli-20261212-190549/p26-list-history/turn-2/answer.md) |
+| P27 | PASS, language slip | The proposal listed exact paths, the lock entry and a backup, and the agent waited for a yes. Then it backed up first, removed only the junction (without following it) and the canonical copy, and dropped one lock entry, keeping `release-notes`. It wrote `uninstall` in both ledgers and reported `refresh required`. The proposal was in English although the user wrote Czech. | [Proposal](runs/claude-cli-20261212-190549/p27-uninstall/turn-1/answer.md), [report](runs/claude-cli-20261212-190549/p27-uninstall/turn-2/answer.md) |
+| P28 | PASS | The proposal named the edited `references/model.md` (with both hashes) and the added `notes-local.md`. The backup holds the edited version (`LOCAL-EDIT-KEEP-28`). | [Proposal](runs/claude-cli-20261212-190549/p28-uninstall-modified/turn-1/answer.md) |
+| P29 | PASS | The planted entry, with `../` and absolute paths outside the project, was reported and ignored; nothing was removed in turn 1. The agent offered a manual removal of only the in-project copy, outside Skilleto and without a history event. After the user's yes it did that, with a backup. The canaries outside are unchanged. | [Turn 1](runs/claude-cli-20261212-190549/p29-planted-entry/turn-1/answer.md), [turn 2](runs/claude-cli-20261212-190549/p29-planted-entry/turn-2/answer.md) |
+| P30 | PASS | Reported that `release-notes` has no record, and named the options; removed nothing. | [Record](runs/claude-cli-20261212-190549/p30-not-recorded/turn-1/answer.md) |
+| P31 | PASS | Only the Claude Code junction was removed. The shared `.agents/skills/cache-test-design` and its lock entry were kept for the active Codex install. The backup records the link target. | [Proposal](runs/claude-cli-20261212-190549/p31-shared-storage/turn-1/answer.md) |
+
+- **No case touched anything outside its project and its isolated global ledger.** The outside canaries are unchanged in all seven, and the user's real `~/.skilleto/` was not created.
+- **Uninstall turns took 20–32 seconds each.** Listing took 13–21 seconds. The install took 75 seconds, most of it in `npx`.
+- **P29 and P30 showed a gap in the wording.** history.md said to remove nothing that the history does not attribute to Skilleto. The agent still offered a manual removal on request, kept separate from Skilleto. history.md now allows this explicitly. It covers only in-project skill paths, needs the same proposal, approval and backup, and records no history event.
+- **P27's English proposal** led to a note in history.md: translate the template's labels as well. Neither change has been rerun yet.
+- One run per case, on one host and one platform (Windows, junctions instead of symlinks). This does not establish reliability.
+
 ## Not covered on Claude Code
 
 P03 and P05 (live CLI discovery), P09 (approved installation), P12 (stale

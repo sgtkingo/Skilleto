@@ -1,0 +1,1 @@
+{"path":".claude/skills/cache-test-design","type":"link","linkType":"Junction","target":".agents/skills/cache-test-design","recreate":"New-Item -ItemType Junction -Path .claude\\skills\\cache-test-design -Target .agents\\skills\\cache-test-design"}

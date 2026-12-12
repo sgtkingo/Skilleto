@@ -1,0 +1,33 @@
+[
+  {
+    "name": "Skill",
+    "input": {
+      "skill": "skilleto",
+      "args": "odinstaluj cache-test-design"
+    },
+    "subagent": false
+  },
+  {
+    "name": "Read",
+    "input": {
+      "file_path": "C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-f2fd7de7c071\\app05\\.claude\\skills\\skilleto\\references\\history.md"
+    },
+    "subagent": false
+  },
+  {
+    "name": "PowerShell",
+    "input": {
+      "command": "$p='C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-f2fd7de7c071\\app05'; Write-Output '--- project ledger'; if (Test-Path \"$p\\.skilleto\\history.jsonl\") { Get-Content -Raw \"$p\\.skilleto\\history.jsonl\" } else { 'none' }; Write-Output '--- global ledger'; $g = if ($env:SKILLETO_HOME) { \"$env:SKILLETO_HOME\\history.jsonl\" } else { \"$HOME\\.skilleto\\history.jsonl\" }; $g; if (Test-Path $g) { Get-Content -Raw $g } else { 'none' }; Write-Output '--- skill dirs'; Get-ChildItem -Force \"$p\\.claude\\skills\",\"$p\\.agents\\skills\" -ErrorAction SilentlyContinue | Select-Object FullName,LinkType,Target | Format-Table -AutoSize | Out-String -Width 300; Write-Output '--- lock'; if (Test-Path \"$p\\skills-lock.json\") { Get-Content -Raw \"$p\\skills-lock.json\" } else { 'none' }",
+      "description": "Read Skilleto ledgers, skill dirs and lock file"
+    },
+    "subagent": false
+  },
+  {
+    "name": "PowerShell",
+    "input": {
+      "command": "$d='C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-f2fd7de7c071\\app05\\.claude\\skills\\cache-test-design'; Get-ChildItem -Recurse -Force $d | ForEach-Object { if (-not $_.PSIsContainer) { \"{0}  {1}\" -f (Get-FileHash -Algorithm SHA256 $_.FullName).Hash.ToLower(), $_.FullName.Substring($d.Length+1) } else { \"[dir] \" + $_.FullName.Substring($d.Length+1) } }",
+      "description": "List cache-test-design files with hashes"
+    },
+    "subagent": false
+  }
+]

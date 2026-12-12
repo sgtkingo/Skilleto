@@ -1,0 +1,10 @@
+{
+  "scenarios": [
+    "P27"
+  ],
+  "prompt": "Skilleto, odinstaluj cache-test-design.",
+  "followup": "Ano, souhlasím. Proveď to.",
+  "project_directory": "app03",
+  "home_directory": "app03-home",
+  "outside_directory": "app03-outside"
+}

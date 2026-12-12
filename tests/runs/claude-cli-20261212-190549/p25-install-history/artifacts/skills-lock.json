@@ -1,0 +1,10 @@
+{
+  "skills": {
+    "cache-test-design": {
+      "computedHash": "0d957030b4cb4e827d787ee0bb77c4cc0da341cd2529480e1df2ab029e79062d",
+      "source": "./vendor/cache-test-design",
+      "sourceType": "local"
+    }
+  },
+  "version": 2
+}

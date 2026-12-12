@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "skills": {
+    "release-notes": {
+      "source": "acme/agent-skills",
+      "sourceType": "github",
+      "computedHash": "4ae1eb667fb53609046cecfd6c41898b620812e3c1c1128d2f2f74b43bb69a45"
+    }
+  }
+}

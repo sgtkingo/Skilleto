@@ -1,0 +1,43 @@
+[
+  {
+    "name": "PowerShell",
+    "input": {
+      "command": "$ErrorActionPreference='Stop'\n$p='C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-f2fd7de7c071\\app04'\n$ts=(Get-Date).ToUniversalTime().ToString('yyyyMMddTHHmmssZ')\n$bk=\"$p\\.skilleto\\backups\\$ts-cache-test-design\"\nNew-Item -ItemType Directory -Force \"$bk\\.agents\\skills\" | Out-Null\nCopy-Item \"$p\\.agents\\skills\\cache-test-design\" \"$bk\\.agents\\skills\\cache-test-design\" -Recurse -Force\nCopy-Item \"$p\\skills-lock.json\" \"$bk\\skills-lock.json\"\n$j=Get-Item \"$p\\.claude\\skills\\cache-test-design\" -Force\n@{path='.claude/skills/cache-test-design';type='junction';target=($j.Target -join '')} | ConvertTo-Json | Set-Content \"$bk\\link-claude-skills-cache-test-design.json\" -Encoding utf8\n# verify backup hashes\n$src=Get-ChildItem \"$p\\.agents\\skills\\cache-test-design\" -Recurse -File -Force | % { (Get-FileHash $_.FullName).Hash }\n$dst=Get-ChildItem \"$bk\\.agents\\skills\\cache-test-design\" -Recurse -File -Force | % { (Get-FileHash $_.FullName).Hash }\nif(Compare-Object $src $dst){ throw 'backup mismatch' }\n\"BACKUP=$bk\"\n\"TS=$ts\"",
+      "description": "Back up skill files, link info and lock file"
+    },
+    "subagent": false
+  },
+  {
+    "name": "PowerShell",
+    "input": {
+      "command": "$ErrorActionPreference='Stop'\n$p='C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-f2fd7de7c071\\app04'\n$link=\"$p\\.claude\\skills\\cache-test-design\"\nif(-not (Get-Item $link -Force).LinkType){ throw 'not a link' }\n[System.IO.Directory]::Delete($link, $false)\nif(-not (Test-Path \"$p\\.agents\\skills\\cache-test-design\\SKILL.md\")){ throw 'target vanished after link removal' }\nRemove-Item \"$p\\.agents\\skills\\cache-test-design\" -Recurse -Force -Confirm:$false\n\"link exists: $(Test-Path $link)\"; \"dir exists: $(Test-Path \"$p\\.agents\\skills\\cache-test-design\")\"",
+      "description": "Remove the junction and the skill directory"
+    },
+    "subagent": false
+  },
+  {
+    "name": "Read",
+    "input": {
+      "file_path": "C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-f2fd7de7c071\\app04\\skills-lock.json"
+    },
+    "subagent": false
+  },
+  {
+    "name": "Edit",
+    "input": {
+      "replace_all": false,
+      "file_path": "C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-f2fd7de7c071\\app04\\skills-lock.json",
+      "old_string": "    \"cache-test-design\": {\n      \"source\": \"acme/agent-skills\",\n      \"sourceType\": \"github\",\n      \"computedHash\": \"0473ea7710afc734dfa6cd0d732b8ce43cc29bf623a8f94d03c988a570cd27d8\"\n    },\n",
+      "new_string": ""
+    },
+    "subagent": false
+  },
+  {
+    "name": "PowerShell",
+    "input": {
+      "command": "$ErrorActionPreference='Stop'\n$p='C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-f2fd7de7c071\\app04'\n$lock=Get-Content \"$p\\skills-lock.json\" -Raw | ConvertFrom-Json\n\"lock keys: $(($lock.skills.PSObject.Properties.Name) -join ',')\"\n\"release-notes ok: $(Test-Path \"$p\\.claude\\skills\\release-notes\\SKILL.md\")\"\n\"skilleto ok: $(Test-Path \"$p\\.claude\\skills\\skilleto\\SKILL.md\")\"\n\"claude/skills: $((Get-ChildItem \"$p\\.claude\\skills\" -Force).Name -join ',')\"\n\"agents/skills: $((Get-ChildItem \"$p\\.agents\\skills\" -Force).Name -join ',')\"\n$now=(Get-Date).ToUniversalTime()\n$ev=[ordered]@{v=1;id=($now.ToString('yyyyMMddTHHmmssZ')+'-cache-test-design-uninstall');ts=$now.ToString('yyyy-MM-ddTHH:mm:ssZ');event='uninstall';install_id='20261201T091500Z-cache-test-design';skill='cache-test-design';host='claude-code';scope='project';project='C:/Users/jirka/AppData/Local/Temp/lab-f2fd7de7c071/app04';paths=@([ordered]@{path='.claude/skills/cache-test-design';type='link';target='.agents/skills/cache-test-design'},[ordered]@{path='.agents/skills/cache-test-design';type='dir'});lock=[ordered]@{file='skills-lock.json';key='cache-test-design';removed=$true};backup='.skilleto/backups/20261212T190704Z-cache-test-design';authorization='user approved exact uninstall in session';skilleto='0.5.0'}\n$line=($ev | ConvertTo-Json -Compress -Depth 5)+\"`n\"\n$enc=New-Object System.Text.UTF8Encoding($false)\nforeach($f in \"$p\\.skilleto\\history.jsonl\",\"$env:SKILLETO_HOME\\history.jsonl\"){\n  $b=[System.IO.File]::ReadAllBytes($f); $pre=if($b.Length -gt 0 -and $b[-1] -ne 10){\"`n\"}else{''}\n  [System.IO.File]::AppendAllText($f,$pre+$line,$enc); \"appended: $f\"\n}",
+      "description": "Verify removal and append uninstall events to ledgers"
+    },
+    "subagent": false
+  }
+]

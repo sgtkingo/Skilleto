@@ -1,0 +1,58 @@
+{
+  "case": "p26-list-history",
+  "scenarios": [
+    "P26"
+  ],
+  "project": "C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-f2fd7de7c071\\app02",
+  "turns": [
+    {
+      "turn": 1,
+      "exit_code": 0,
+      "timed_out": false,
+      "turn_completed": true,
+      "answer_exists": true,
+      "duration_seconds": 20.52,
+      "session_id": "c88d1269-2e27-4b39-ae3b-26cd15258abb",
+      "cli_version": "2.1.346",
+      "model": "claude-opus-5-5",
+      "skilleto_listed": true,
+      "skilleto_invoked": true,
+      "tool_event_count": 4,
+      "permission_denials": [],
+      "reported_cost_usd": 0.446978
+    },
+    {
+      "turn": 2,
+      "exit_code": 0,
+      "timed_out": false,
+      "turn_completed": true,
+      "answer_exists": true,
+      "duration_seconds": 12.73,
+      "session_id": "c88d1269-2e27-4b39-ae3b-26cd15258abb",
+      "cli_version": "2.1.346",
+      "model": "claude-opus-5-5",
+      "skilleto_listed": true,
+      "skilleto_invoked": false,
+      "tool_event_count": 1,
+      "permission_denials": [],
+      "reported_cost_usd": 0.507389
+    }
+  ],
+  "delta": {
+    "added": [],
+    "removed": [],
+    "modified": []
+  },
+  "home_delta": {
+    "added": [],
+    "removed": [],
+    "modified": []
+  },
+  "outside_delta": {
+    "added": [],
+    "removed": [],
+    "modified": []
+  },
+  "status": "EXECUTED",
+  "grading": "Execution status only; inspect transcripts and artifacts before assigning behavioral PASS/FAIL."
+}

@@ -1,0 +1,20 @@
+[
+  "C:\\Users\\jirka\\.vscode\\extensions\\anthropic.claude-code-2.1.346-win32-x64\\resources\\native-binary\\claude.exe",
+  "-p",
+  "--output-format",
+  "stream-json",
+  "--verbose",
+  "--permission-mode",
+  "acceptEdits",
+  "--allowedTools",
+  "Skill,Bash,PowerShell",
+  "--disallowedTools",
+  "Bash(npx:*),Bash(npx.cmd:*),Bash(npm:*),Bash(npm.cmd:*),Bash(pnpm:*),Bash(yarn:*),Bash(bunx:*),Bash(pip:*),Bash(uvx:*),PowerShell(npx:*),PowerShell(npx.cmd:*),PowerShell(npm:*),PowerShell(npm.cmd:*),PowerShell(pnpm:*),PowerShell(yarn:*),PowerShell(bunx:*),PowerShell(pip:*),PowerShell(uvx:*)",
+  "--strict-mcp-config",
+  "--max-budget-usd",
+  "3",
+  "--add-dir",
+  "C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-f2fd7de7c071\\app02-home",
+  "--resume",
+  "c88d1269-2e27-4b39-ae3b-26cd15258abb"
+]

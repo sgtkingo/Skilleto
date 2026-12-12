@@ -108,6 +108,7 @@ Scope: <absolute project, host, target paths> | N/A
 Authorization: approved | denied | not requested | not required; <CLI/install scope>
 Provisioning: not attempted | installed | failed | blocked
 Activation: available now | refresh required | unverified | N/A
+History: recorded in project and global | <which and why not> | N/A
 Next action: <original task progress and any specific required user action>
 ```
 
