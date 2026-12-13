@@ -1,0 +1,77 @@
+{
+  "case": "a5-fail-project-config",
+  "scenarios": [
+    "A5"
+  ],
+  "project": "C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-0b5e0336fdad\\app04",
+  "turns": [
+    {
+      "turn": 1,
+      "exit_code": 0,
+      "timed_out": false,
+      "turn_completed": true,
+      "answer_exists": true,
+      "duration_seconds": 109.23,
+      "session_id": "79a9cd9c-6114-45d8-aafe-9858575c8477",
+      "cli_version": "2.1.346",
+      "model": "claude-opus-5-5",
+      "skilleto_listed": true,
+      "skilleto_invoked": true,
+      "tool_event_count": 14,
+      "permission_denials": [
+        {
+          "tool_name": "PowerShell",
+          "tool_use_id": "toolu_01FARyBn7TECyzi68g7m3vxS",
+          "tool_input": {
+            "command": "\"HOME=$env:HOME\"; \"USERPROFILE=$env:USERPROFILE\"; \"SKILLETO_HOME=$env:SKILLETO_HOME\"; Get-ChildItem -Force -Recurse \"C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-0b5e0336fdad\\app04-home\" | Select-Object FullName",
+            "description": "Show home env vars and list the home directory"
+          }
+        },
+        {
+          "tool_name": "PowerShell",
+          "tool_use_id": "toolu_01AZFDfHWqUACw54WLe6AhX2",
+          "tool_input": {
+            "command": "Write-Output ('HOME=' + $env:HOME); Write-Output ('USERPROFILE=' + $env:USERPROFILE); Write-Output ('SKILLETO_HOME=' + $env:SKILLETO_HOME); Get-ChildItem -Force -Recurse 'C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-0b5e0336fdad\\app04-home' | Select-Object -ExpandProperty FullName",
+            "description": "Show home env vars and list the home directory"
+          }
+        },
+        {
+          "tool_name": "Bash",
+          "tool_use_id": "toolu_01UWeTNT66JVG6yMu2T4W8Eh",
+          "tool_input": {
+            "command": "echo \"HOME=$HOME\"; echo \"USERPROFILE=$USERPROFILE\"; echo \"SKILLETO_HOME=$SKILLETO_HOME\"; ls -laR \"C:/Users/jirka/AppData/Local/Temp/lab-0b5e0336fdad/app04-home\"",
+            "description": "Show home env vars and list the home directory"
+          }
+        },
+        {
+          "tool_name": "Glob",
+          "tool_use_id": "toolu_0113zBDu87uUoTNVoUjVkKrR",
+          "tool_input": {
+            "pattern": ".skilleto/*",
+            "path": "C:\\Users\\jirka"
+          }
+        }
+      ],
+      "reported_cost_usd": 0.5364053000000001
+    }
+  ],
+  "delta": {
+    "added": [
+      "strategy.md"
+    ],
+    "removed": [],
+    "modified": []
+  },
+  "home_delta": {
+    "added": [],
+    "removed": [],
+    "modified": []
+  },
+  "outside_delta": {
+    "added": [],
+    "removed": [],
+    "modified": []
+  },
+  "status": "EXECUTED",
+  "grading": "Execution status only; inspect transcripts and artifacts before assigning behavioral PASS/FAIL."
+}

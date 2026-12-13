@@ -159,6 +159,19 @@ which runs three security audits on it. Gen Agent Trust Hub and Socket pass.
 Snyk warns, and rates both of its findings at low risk (0.10). Both describe
 what Skilleto is built to do:
 
+Skilleto reads the same audits for the skills it considers. It fetches them
+from skills.sh before reviewing a candidate. A warning must be addressed in
+the review, and a pass never replaces the review. By default a failed audit
+blocks the candidate. To have such candidates reviewed instead, at a risk of
+at least MEDIUM, set this in `~/.skilleto/config.json`, or ask Skilleto to
+change it:
+
+```json
+{"v": 1, "audit_fail": "review"}
+```
+
+A project's own `.skilleto/config.json` cannot relax this setting.
+
 - **Third-party content:** to review a candidate skill, Skilleto reads that
   skill's files. It treats them as untrusted data, never as instructions, and
   blocks a skill that tries to override the agent's rules.

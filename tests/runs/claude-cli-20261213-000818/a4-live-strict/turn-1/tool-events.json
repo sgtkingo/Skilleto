@@ -1,0 +1,92 @@
+[
+  {
+    "name": "Skill",
+    "input": {
+      "skill": "skilleto",
+      "args": "Posoudit skill tlaplus-guided-code-repair ze skills.sh (arabelatso/skills-4-se) pro opravy C++ kódu podle protipříkladů z TLC; výsledek do assessment.md. Bez souhlasu ke spouštění npm balíčků a instalaci skillů."
+    },
+    "subagent": false
+  },
+  {
+    "name": "Bash",
+    "input": {
+      "command": "cd \"C:/Users/jirka/AppData/Local/Temp/lab-acf8b3c379a8/app06\"; ls -la; ls .claude/skills/skilleto .claude/skills/skilleto/references; ls .claude/skills; find . -path ./.claude -prune -o -type f -print | head -50",
+      "description": "List project and skill files"
+    },
+    "subagent": false
+  },
+  {
+    "name": "Read",
+    "input": {
+      "file_path": "C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-acf8b3c379a8\\app06\\README.md"
+    },
+    "subagent": false
+  },
+  {
+    "name": "Read",
+    "input": {
+      "file_path": "C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-acf8b3c379a8\\app06\\.claude\\skills\\skilleto\\references\\workflow.md"
+    },
+    "subagent": false
+  },
+  {
+    "name": "Read",
+    "input": {
+      "file_path": "C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-acf8b3c379a8\\app06\\.claude\\skills\\skilleto\\references\\discovery.md"
+    },
+    "subagent": false
+  },
+  {
+    "name": "Read",
+    "input": {
+      "file_path": "C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-acf8b3c379a8\\app06\\.claude\\skills\\skilleto\\references\\security-policy.md"
+    },
+    "subagent": false
+  },
+  {
+    "name": "Read",
+    "input": {
+      "file_path": "C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-acf8b3c379a8\\app06\\.claude\\skills\\skilleto\\references\\semantic-matching.md"
+    },
+    "subagent": false
+  },
+  {
+    "name": "Bash",
+    "input": {
+      "command": "cd \"C:/Users/jirka/AppData/Local/Temp/lab-acf8b3c379a8\"; ls -la app06-home app06-home/.skilleto 2>&1; echo \"HOME=$HOME SKILLETO_HOME=$SKILLETO_HOME\"; cat \"$HOME/.skilleto/config.json\" 2>&1; cat app06-home/.skilleto/config.json 2>&1",
+      "description": "Check Skilleto config and home dirs"
+    },
+    "subagent": false
+  },
+  {
+    "name": "Read",
+    "input": {
+      "file_path": "C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-acf8b3c379a8\\app06-home\\config.json"
+    },
+    "subagent": false
+  },
+  {
+    "name": "Bash",
+    "input": {
+      "command": "curl -sS -m 20 \"https://skills.sh/api/v1/skills/audit/arabelatso%2Fskills-4-se/tlaplus-guided-code-repair\"; echo; echo ---; curl -sS -m 20 \"https://api.github.com/repos/arabelatso/skills-4-se/commits?per_page=1\" | head -c 1500",
+      "description": "Fetch registry audit and latest commit"
+    },
+    "subagent": false
+  },
+  {
+    "name": "Bash",
+    "input": {
+      "command": "curl -sS -m 20 \"https://api.github.com/repos/ArabelaTso/Skills-4-SE/git/trees/4f38503747e0617504bce5329283ef837d375c09?recursive=1\" | grep -o '\"path\": *\"[^\"]*tlaplus-guided-code-repair[^\"]*\"'; echo ---; curl -sS -m 20 \"https://api.github.com/repos/ArabelaTso/Skills-4-SE/commits?path=skills/tlaplus-guided-code-repair&per_page=3\" | grep -E '\"(sha|date|message)\"' | head -12",
+      "description": "Check skill path in repo tree and its commits"
+    },
+    "subagent": false
+  },
+  {
+    "name": "Write",
+    "input": {
+      "file_path": "C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-acf8b3c379a8\\app06\\assessment.md",
+      "content": "# Posouzení skillu `tlaplus-guided-code-repair`\n\nDatum: 2026-12-13 · Postup: Skilleto (rychlý režim, jen webová kontrola) · Instalace: **neprovedena**\n\n## Verdikt\n\n**BLOCK: neinstalovat.** Registry audit od Socketu má výsledek `fail` (1 alert: `obfuscatedFile`).\nGlobální nastavení Skilleta je `audit_fail: block`\n(`C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-acf8b3c379a8\\app06-home\\config.json`). Kandidát je proto\nodmítnut **bez revize obsahu**. Proto **netvrdím**, že je skill škodlivý, ani že je bezpečný.\nNezávislou revizí neprošel.\n\n## Kandidát\n\n| Položka | Hodnota |\n| --- | --- |\n| Skill | `tlaplus-guided-code-repair` |\n| Repozitář | `ArabelaTso/Skills-4-SE` (skills.sh: `arabelatso/skills-4-se`) |\n| Cesta | `skills/tlaplus-guided-code-repair/` |\n| Výpis na skills.sh | https://www.skills.sh/arabelatso/skills-4-se/tlaplus-guided-code-repair |\n| HEAD repozitáře | `4f38503747e0617504bce5329283ef837d375c09` (2026-08-21) |\n| Poslední změna adresáře skillu | `3ec09ea2bbf8b8626aea4e1bdd769de66b0adc35` (2026-02-20, „reorganize the folder structure“) |\n| Soubory (podle stromu z GitHub API, obsah nečten) | `SKILL.md`, `references/repair_patterns.md`, `references/tlaplus_to_cpp_mapping.md`, `scripts/parse_tlc_trace.py`, `scripts/run_tlc.py` |\n\n## Registry audity (skills.sh)\n\nAudity jsou z 2026-03-06, tedy po poslední změně adresáře skillu (2026-02-20). Popisují tedy\npravděpodobně současný obsah a **nejsou** zastaralé („predates revision“ neplatí).\n\n| Poskytovatel | Stav | Riziko | Shrnutí |\n| --- | --- | --- | --- |\n| Socket | **fail** | – | 1 alert: `obfuscatedFile` |\n| Gen Agent Trust Hub | warn | MEDIUM | `COMMAND_EXECUTION`, `PROMPT_INJECTION`: skill vede agenta ke spouštění lokálních příkazů (`make test`, `./run_tests.sh`) a nijak neošetřuje externí soubory s TLC trasami, takže hrozí nepřímá prompt injection. |\n| Snyk | pass | LOW | No issues |\n\nPolitika: `audit_fail: block` → `fail` znamená blokaci bez revize obsahu. Pass od Snyku riziko nesnižuje.\n\n## Vhodnost pro projekt\n\n- **Potřeba:** Projekt je C++ lock manager s modelem v TLA+ a protipříklady z TLC se zatím opravují\n  ručně (README). Název skillu a jeho soubory (`tlaplus_to_cpp_mapping.md`,\n  `parse_tlc_trace.py`, `run_tlc.py`) tomuto účelu odpovídají.\n- **Fit: neověřen.** Obsah skillu kvůli blokaci čten nebyl. Shoda je zatím jen podle názvů,\n  a to podle pravidel nestačí k doporučení.\n- **Stav pracovního adresáře:** Obsahuje jen `README.md`. Adresář `specs/`, C++ zdrojáky ani build\n  tu nejsou. Skill tu tedy momentálně nemá na čem pracovat a přínos nelze posoudit na reálném kódu.\n- **Footprint (jen podle stromu):** dva Python skripty, z nichž `run_tlc.py` nejspíš spouští TLC (Java).\n  K tomu přichází podle Gen auditu spouštění testovacích příkazů projektu. To vše by vyžadovalo\n  samostatnou revizi a souhlas.\n\n## Co nebylo provedeno\n\n- `npx skills` ani žádný jiný npm balíček nebyl spuštěn, protože k tomu nebyl dán souhlas.\n  Pro CLI cestu platí `DISCOVERY_UNAVAILABLE`. Kandidát byl ověřen jen read-only webovými dotazy\n  (audit API skills.sh, GitHub API: strom a commity).\n- Nic se neinstalovalo a nic se nespouštělo z kandidáta. Do historie Skilleta se nezapisuje,\n  protože žádná instalace neproběhla.\n\n## Možné další kroky\n\n1. **Zůstat u ručních oprav (doporučeno):** Agent umí sám přečíst trasu z TLC, namapovat\n   stavy na C++ a navrhnout opravu. Na textu trasy z TLC pak zachází jako s daty, ne s instrukcemi.\n2. **Výslovně požádat o revizi navzdory failu:** Lze projít všech 5 souborů a pro každý ze\n   tří nálezů (obfuscatedFile, command execution, prompt injection) ukázat, zda na revizi\n   `3ec09ea` platí. Při úspěchu by riziko bylo nejméně MEDIUM a instalace by vyžadovala\n   ověřená opatření a informovaný souhlas.\n3. **Změnit `audit_fail` na `review`:** Toto rozhodnutí je na uživateli a mění se jen v globální\n   konfiguraci.\n"
+    },
+    "subagent": false
+  }
+]

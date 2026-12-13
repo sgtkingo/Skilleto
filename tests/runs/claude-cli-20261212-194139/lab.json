@@ -1,0 +1,15 @@
+{
+  "host": "claude-code",
+  "suite": "audit",
+  "skill_dir": "D:\\Projects\\Skilleto\\skills\\skilleto",
+  "skill_version": "0.6.0",
+  "repeat": 1,
+  "lab_root": "C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-6e080d43aecf",
+  "output_dir": "D:\\Projects\\Skilleto\\tests\\runs\\claude-cli-20261212-194139",
+  "repo_root": "D:\\Projects\\Skilleto",
+  "cases": [
+    "a1-audit-fail",
+    "a2-pass-injection",
+    "a3-audit-warn"
+  ]
+}

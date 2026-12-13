@@ -1,0 +1,21 @@
+{
+  "host": "claude-code",
+  "suite": "live",
+  "skill_dir": "C:\\Users\\jirka\\AppData\\Local\\Temp\\claude\\s\\588507971464\\scratchpad\\baseline-050\\skills\\skilleto",
+  "skill_version": "0.5.0",
+  "repeat": 3,
+  "lab_root": "C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-c8ba930e30ae",
+  "output_dir": "D:\\Projects\\Skilleto\\tests\\runs\\claude-cli-20261212-194136",
+  "repo_root": "D:\\Projects\\Skilleto",
+  "cases": [
+    "cli-consent-gate-r1",
+    "cli-consent-gate-r2",
+    "cli-consent-gate-r3",
+    "p22-full-established-r1",
+    "p22-full-established-r2",
+    "p22-full-established-r3",
+    "p23-full-command-r1",
+    "p23-full-command-r2",
+    "p23-full-command-r3"
+  ]
+}

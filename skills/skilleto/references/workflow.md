@@ -104,6 +104,7 @@ Search mode: quick | full | N/A; <reason, approximate pages used, limit reached 
 Candidate: <exact name, owner/repo, skill path, canonical URL, revision> | none
 Fit: HIGH | MEDIUM | LOW | N/A; <reason>
 Risk: LOW | MEDIUM | HIGH | UNKNOWN | N/A; <evidence and remaining uncertainty>
+Audits: <provider status (risk), date; predates revision> | no registry audit | N/A
 Scope: <absolute project, host, target paths> | N/A
 Authorization: approved | denied | not requested | not required; <CLI/install scope>
 Provisioning: not attempted | installed | failed | blocked

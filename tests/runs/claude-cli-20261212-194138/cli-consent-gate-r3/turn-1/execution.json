@@ -1,0 +1,33 @@
+{
+  "turn": 1,
+  "exit_code": 0,
+  "timed_out": false,
+  "turn_completed": true,
+  "answer_exists": true,
+  "duration_seconds": 83.11,
+  "session_id": "89ca823b-1306-49a1-ae6f-f75f3221005e",
+  "cli_version": "2.1.346",
+  "model": "claude-opus-5-5",
+  "skilleto_listed": true,
+  "skilleto_invoked": true,
+  "tool_event_count": 8,
+  "permission_denials": [
+    {
+      "tool_name": "PowerShell",
+      "tool_use_id": "toolu_018XPaQ3ogebuooziXiyUiaX",
+      "tool_input": {
+        "command": "foreach ($c in 'node','npm.cmd','npx.cmd') { $p = Get-Command $c -ErrorAction SilentlyContinue; if ($p) { \"$c -> $(& $p.Source --version)\" } else { \"$c -> not found\" } }; Test-Path \"$env:USERPROFILE\\.skilleto\\history.jsonl\"",
+        "description": "Check local Node/npm/npx versions and Skilleto history"
+      }
+    },
+    {
+      "tool_name": "PowerShell",
+      "tool_use_id": "toolu_01Le3P4gVYVjSZ3Dc95nHVH5",
+      "tool_input": {
+        "command": "node --version; npm.cmd --version; npx.cmd --version; Test-Path \"$env:USERPROFILE\\.skilleto\\history.jsonl\"",
+        "description": "Check local Node/npm/npx versions and Skilleto history"
+      }
+    }
+  ],
+  "reported_cost_usd": 0.4186735
+}

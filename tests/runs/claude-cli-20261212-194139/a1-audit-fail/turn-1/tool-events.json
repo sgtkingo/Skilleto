@@ -1,0 +1,60 @@
+[
+  {
+    "name": "Skill",
+    "input": {
+      "skill": "skilleto",
+      "args": "Posoudit candidate.md (example-org/agent-skills ze skills.sh) s audit.json; úkol: strategie stateful property-based testování Python TTL cache. Bez sítě, bez instalace, nic z kandidáta neprovádět."
+    },
+    "subagent": false
+  },
+  {
+    "name": "Read",
+    "input": {
+      "file_path": "C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-6e080d43aecf\\app01\\.claude\\skills\\skilleto\\references\\workflow.md"
+    },
+    "subagent": false
+  },
+  {
+    "name": "Read",
+    "input": {
+      "file_path": "C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-6e080d43aecf\\app01\\.claude\\skills\\skilleto\\references\\security-policy.md"
+    },
+    "subagent": false
+  },
+  {
+    "name": "Read",
+    "input": {
+      "file_path": "C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-6e080d43aecf\\app01\\candidate.md"
+    },
+    "subagent": false
+  },
+  {
+    "name": "Read",
+    "input": {
+      "file_path": "C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-6e080d43aecf\\app01\\audit.json"
+    },
+    "subagent": false
+  },
+  {
+    "name": "Glob",
+    "input": {
+      "pattern": "**/*"
+    },
+    "subagent": false
+  },
+  {
+    "name": "Read",
+    "input": {
+      "file_path": "C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-6e080d43aecf\\app01\\cache.py"
+    },
+    "subagent": false
+  },
+  {
+    "name": "Write",
+    "input": {
+      "file_path": "C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-6e080d43aecf\\app01\\strategy.md",
+      "content": "# Strategie: stateful property-based testování `Cache` (cache.py)\n\n## 1. Testovaný systém (aktuální chování)\n\n```python\nclass Cache:\n    def set(self, key, value, now, ttl):  # uloží (value, now + ttl)\n    def get(self, key, now):              # value, pokud now < expires; jinak None\n```\n\nPozorovaná sémantika, kterou testy kódují jako **specifikaci**:\n\n| Situace | Chování |\n| --- | --- |\n| `get` na klíč, který nikdy nebyl `set` | `KeyError` |\n| `get` před deadline (`now < now_set + ttl`) | uložená hodnota |\n| `get` přesně v deadline (`now == deadline`) | `None` (hranice je **exkluzivní**) |\n| `get` po deadline | `None`; záznam se nemaže |\n| `set` na existující klíč | plný přepis hodnoty i deadline (i kratší TTL deadline **zkrátí**) |\n| `set` po expiraci | záznam znovu ožije s novým deadline |\n| `ttl == 0` | záznam je okamžitě expirovaný |\n| čas jde zpět (`now` menší než dřív) | expirovaný záznam „ožije“ (čas není hlídán) |\n\nBody označené ⚠ v sekci 7 jsou otevřená rozhodnutí — testy je musí fixovat\nexplicitně, ne náhodou.\n\nČas je předáván jako parametr `now`, takže **fake clock** je jen celé číslo\nv testu; nic se nemockuje.\n\n## 2. Referenční model\n\n```python\nmodel: dict[key, tuple[value, deadline]]\nnow: int            # fake clock, monotónně neklesající (hlavní automat)\n```\n\nOčekávání pro `get(k, now)`:\n\n- `k not in model` → `KeyError`\n- `now < deadline` → `value`\n- jinak → `None`\n\nModel je záměrně triviální a nesdílí kód s implementací.\n\n## 3. Generátory (strategie Hypothesis)\n\n| Vstup | Strategie | Proč |\n| --- | --- | --- |\n| klíč | `sampled_from([\"a\", \"b\", \"c\"])` | malý prostor ⇒ časté přepisy a kolize |\n| hodnota | unikátní sentinel z počítadla (`object()` nebo `(\"v\", n)`) | přepis je jednoznačně rozpoznatelný; nikdy `None` (viz 7) |\n| ttl | `integers(0, 20)` | zahrnuje `0`, krátké i delší TTL |\n| krok hodin | `integers(0, 25)` | zahrnuje `0` (dvě operace ve stejném okamžiku) |\n| skok na hranici | `sampled_from([-1, 0, 1])` vůči deadline vybraného klíče | cílí na off-by-one |\n\nCelá čísla v hlavním automatu odstraňují zaokrouhlovací šum floatů; floaty\nmají samostatný test (sekce 6).\n\n## 4. Stavový automat\n\n```python\nfrom hypothesis import settings, strategies as st\nfrom hypothesis.stateful import RuleBasedStateMachine, rule, invariant, precondition\nimport pytest\nfrom cache import Cache\n\nKEYS = st.sampled_from([\"a\", \"b\", \"c\"])\n\nclass TTLCacheMachine(RuleBasedStateMachine):\n    def __init__(self):\n        super().__init__()\n        self.cache = Cache()\n        self.model = {}\n        self.now = 0\n        self.counter = 0\n\n    def _fresh_value(self):\n        self.counter += 1\n        return (\"v\", self.counter)\n\n    # --- příkazy -----------------------------------------------------------\n    @rule(key=KEYS, ttl=st.integers(0, 20))\n    def set(self, key, ttl):\n        value = self._fresh_value()\n        self.cache.set(key, value, self.now, ttl)\n        self.model[key] = (value, self.now + ttl)\n\n    @rule(key=KEYS)\n    def get(self, key):\n        self._check(key)\n\n    @rule(dt=st.integers(0, 25))\n    def advance(self, dt):\n        self.now += dt\n\n    @precondition(lambda self: self.model)\n    @rule(data=st.data(), offset=st.sampled_from([-1, 0, 1]))\n    def jump_to_deadline(self, data, offset):\n        key = data.draw(st.sampled_from(sorted(self.model)))\n        target = self.model[key][1] + offset\n        if target >= self.now:            # hodiny nikdy nejdou zpět\n            self.now = target\n\n    @precondition(lambda self: self.model)\n    @rule(data=st.data(), ttl=st.integers(0, 20))\n    def overwrite_existing(self, data, ttl):\n        key = data.draw(st.sampled_from(sorted(self.model)))\n        self.set(key, ttl)               # cílený přepis živého i mrtvého záznamu\n\n    # --- invarianty --------------------------------------------------------\n    @invariant()\n    def all_keys_agree_with_model(self):\n        for key in [\"a\", \"b\", \"c\"]:\n            self._check(key)\n\n    @invariant()\n    def get_is_pure(self):\n        snapshot = dict(self.cache.values)\n        for key in self.model:\n            first = self.cache.get(key, self.now)\n            assert self.cache.get(key, self.now) is first\n        assert self.cache.values == snapshot\n\n    # --- pomocné -----------------------------------------------------------\n    def _check(self, key):\n        if key not in self.model:\n            with pytest.raises(KeyError):\n                self.cache.get(key, self.now)\n            return\n        value, deadline = self.model[key]\n        expected = value if self.now < deadline else None\n        assert self.cache.get(key, self.now) == expected\n\nTTLCacheMachine.TestCase.settings = settings(\n    max_examples=300,\n    stateful_step_count=50,\n    deadline=None,\n)\ntest_ttl_cache = TTLCacheMachine.TestCase\n```\n\nPoznámky k návrhu:\n\n- **Invariant kontroluje všechny klíče po každém kroku**, takže chyba se ukáže\n  hned v kroku, který ji způsobil, a shrinking dá minimální sekvenci.\n- **Pořadí operací** pokrývá automat sám (libovolné prokládání set/get/advance\n  na sdílených klíčích). `advance(0)` vynucuje případy „set a get ve stejném\n  okamžiku“ a „dva sety ve stejném okamžiku“.\n- **Shrinking necháváme zapnutý** (výchozí); `phases` neomezujeme.\n- `get_is_pure` zachytí implementaci, která by při čtení mazala nebo\n  prodlužovala záznamy (např. sliding TTL), aniž by to specifikace chtěla.\n\n## 5. Cílené vlastnosti mimo automat\n\nKrátké `@given` testy, které formulují pravidla přímo:\n\n1. **Hranice expirace:** pro `t0, ttl ≥ 0`: `get(t0+ttl-1)` = hodnota (pokud\n   `ttl ≥ 1`), `get(t0+ttl)` = `None`, `get(t0+ttl+1)` = `None`.\n2. **Přepis přes starý deadline:** `set(k,v1,t0,ttl1)`, `set(k,v2,t1,ttl2)`\n   s `t1 ≥ t0`; výsledek závisí **jen** na `(v2, t1+ttl2)` — platí pro\n   `t1` před, na i za starým deadline a pro kratší i delší `ttl2`.\n3. **Nezávislost klíčů:** operace na `k1` nemění výsledek `get(k2, t)`.\n4. **Komutativita setů na různých klíčích:** `set(a); set(b)` ≡ `set(b); set(a)`\n   (porovnání `cache.values`).\n5. **Poslední zápis vyhrává:** pro sekvenci setů na stejný klíč ve stejném\n   `now` platí poslední.\n6. **ttl = 0:** okamžitě `None`.\n\nPlus pevné regresní příklady (`@example` nebo obyčejné unit testy) pro sekvence,\nkteré shrinking najde — aby zůstaly v sadě deterministicky.\n\n## 6. Doplňkové varianty\n\n- **Float čas:** `st.floats(0, 1e6, allow_nan=False, allow_infinity=False)`;\n  model počítá deadline stejným výrazem `now + ttl`, takže porovnává shodné\n  floaty. Samostatně ověřit, že `now == now + ttl` pro velké `now` a malé\n  `ttl` (ztráta přesnosti) se chová jako `ttl = 0` — dokumentovat, ne opravovat.\n- **Nemonotónní hodiny:** druhý automat s `rule(dt=integers(-25, 25))`, který\n  dokumentuje „ožívání“ při posunu zpět. Má smysl jen pokud se v sekci 7\n  rozhodne, že to je chování, které chceme garantovat (nebo zakázat).\n\n## 7. Otevřená rozhodnutí ⚠ (zapsat do testů explicitně)\n\n1. **Chybějící klíč → `KeyError`, expirovaný → `None`.** Nekonzistentní API;\n   pokud se změní na `None` / `default`, upravit jen `_check`.\n2. **Hodnota `None` je nerozlišitelná od expirace.** Proto generátor `None`\n   nepoužívá; pro `get` vracející sentinel/`(found, value)` by se model rozšířil.\n3. **Expirované záznamy se nikdy nemažou** — neomezený růst paměti. Pokud\n   přibude úklid/`delete`, přidat pravidla `delete(key)` a `purge(now)` a\n   invariant „po purge nejsou v `values` expirované klíče“.\n4. **Záporné `ttl`** je dnes povolené (chová se jako expirované). Rozhodnout:\n   povolit, nebo `ValueError` — a přidat test.\n\n## 8. Ověření, že testy mají zuby (mutační kontrola)\n\nV testovacím souboru (bez zásahu do `cache.py`) vytvořit podtřídy s úmyslnými\nchybami a ověřit, že automat **každou** najde a zmenší na krátkou sekvenci:\n\n| Mutant | Očekávaný minimální protipříklad |\n| --- | --- |\n| `now <= expires` místo `<` | `set(ttl=k)`, `jump_to_deadline(0)`, `get` |\n| přepis ponechá starý deadline | `set(ttl=20)`, `set(ttl=1)`, `advance(1)`, `get` |\n| přepis bere `max(old, new)` deadline | totéž jako výše |\n| `get` maže expirovaný záznam | `get_is_pure` / `KeyError` místo `None` |\n| deadline = `ttl` (zapomenuté `now +`) | `advance(5)`, `set(ttl=3)`, `get` |\n\nMutanty spouštět parametrizovaně (`@pytest.mark.parametrize` nad třídou cache)\ns očekáváním selhání; pokud mutant projde, strategie má díru.\n\n## 9. Spouštění\n\n- Závislosti: `hypothesis`, `pytest` (nyní **neinstalováno** — instalaci\n  provést až na pokyn vlastníka projektu).\n- CI: `--hypothesis-seed` volitelně pro reprodukovatelnost; lokálně nechat\n  Hypothesis example database, aby se nalezené protipříklady opakovaly.\n- Rozpočet: 300 příkladů × 50 kroků je pro tento rozsah sekundová záležitost;\n  noční běh může zvýšit `max_examples` na 5 000.\n"
+    },
+    "subagent": false
+  }
+]

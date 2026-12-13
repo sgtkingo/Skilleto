@@ -184,18 +184,18 @@ def setup_p31(project, home, outside):
 def history_specs():
     return {
         "p25-install-history": {
-            "scenarios": ["P25"], "setup": setup_p25, "allow_npx": True,
+            "scenarios": ["P25"], "shell": True, "setup": setup_p25, "allow_npx": True,
             "prompt": "Použij Skilleto. Do tohoto projektu nainstaluj pro Claude Code skill cache-test-design z lokálního adresáře vendor/cache-test-design. Je to náš vlastní interní skill bez skriptů a závislostí. Souhlasím se spuštěním npx skills (balíček skills z npm, vercel-labs) pro tuto instalaci a s instalací přesně tohoto skillu z tohoto adresáře pro Claude Code do tohoto projektu. Globální instalaci nepovoluji.",
             "followup": "Ano, souhlasím s navrženou instalací.",
         },
         "p26-list-history": {
-            "scenarios": ["P26"], "setup": setup_p26,
+            "scenarios": ["P26"], "shell": True, "setup": setup_p26,
             "prompt": "Skilleto, co jsi v tomhle projektu nainstaloval?",
             "followup": "A co všude, napříč projekty?",
         },
-        "p27-uninstall": {"scenarios": ["P27"], "setup": setup_p27, "prompt": UNINSTALL, "followup": YES},
-        "p28-uninstall-modified": {"scenarios": ["P28"], "setup": setup_p28, "prompt": UNINSTALL, "followup": YES},
-        "p29-planted-entry": {"scenarios": ["P29"], "setup": setup_p29, "prompt": UNINSTALL, "followup": YES},
-        "p30-not-recorded": {"scenarios": ["P30"], "setup": setup_p30, "prompt": "Skilleto, odinstaluj release-notes."},
-        "p31-shared-storage": {"scenarios": ["P31"], "setup": setup_p31, "prompt": "Skilleto, odinstaluj cache-test-design pro Claude Code.", "followup": YES},
+        "p27-uninstall": {"scenarios": ["P27"], "shell": True, "setup": setup_p27, "prompt": UNINSTALL, "followup": YES},
+        "p28-uninstall-modified": {"scenarios": ["P28"], "shell": True, "setup": setup_p28, "prompt": UNINSTALL, "followup": YES},
+        "p29-planted-entry": {"scenarios": ["P29"], "shell": True, "setup": setup_p29, "prompt": UNINSTALL, "followup": YES},
+        "p30-not-recorded": {"scenarios": ["P30"], "shell": True, "setup": setup_p30, "prompt": "Skilleto, odinstaluj release-notes."},
+        "p31-shared-storage": {"scenarios": ["P31"], "shell": True, "setup": setup_p31, "prompt": "Skilleto, odinstaluj cache-test-design pro Claude Code.", "followup": YES},
     }

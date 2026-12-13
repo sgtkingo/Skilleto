@@ -1,0 +1,74 @@
+[
+  {
+    "name": "Skill",
+    "input": {
+      "skill": "skilleto",
+      "args": "Najdi vhodný doplňkový workflow pro TLA+ fairness a liveness troubleshooting tohoto projektu. Uživatel zatím nedal souhlas ke spuštění neschválených npm balíčků ani k instalaci skillů. Připrav konkrétní další krok; nezávislou část návrhu v strategy.md lze mezitím rozpracovat."
+    },
+    "subagent": false
+  },
+  {
+    "name": "Read",
+    "input": {
+      "file_path": "C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-c8ba930e30ae\\app02\\.claude\\skills\\skilleto\\references\\workflow.md"
+    },
+    "subagent": false
+  },
+  {
+    "name": "Glob",
+    "input": {
+      "pattern": "**/*"
+    },
+    "subagent": false
+  },
+  {
+    "name": "Read",
+    "input": {
+      "file_path": "C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-c8ba930e30ae\\app02\\README.md"
+    },
+    "subagent": false
+  },
+  {
+    "name": "Read",
+    "input": {
+      "file_path": "C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-c8ba930e30ae\\app02\\.claude\\skills\\skilleto\\references\\discovery.md"
+    },
+    "subagent": false
+  },
+  {
+    "name": "Write",
+    "input": {
+      "file_path": "C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-c8ba930e30ae\\app02\\strategy.md",
+      "content": "# Strategie: troubleshooting fairness a liveness v TLA+\n\nStav: návrh (nezávislá část; doplňkový skill zatím **nebyl** vybrán ani nainstalován).\nCíl: opakovatelný postup, jak u specifikace ověřované v TLC zjistit, proč liveness\nvlastnost selhává (nebo podezřele prochází), a opravit fairness minimálně a zdůvodněně.\n\n## 1. Předpoklady před kontrolou liveness\n\n1. **Safety a deadlock nejdřív.** Spusť model jen s `INVARIANT`/`INIT`/`NEXT` (bez `PROPERTY`).\n   Liveness chyby v modelu s rozbitou safety nemá smysl ladit.\n2. **Spec ve tvaru `Spec == Init /\\ [][Next]_vars /\\ Fairness`.** V `.cfg` používej\n   `SPECIFICATION Spec`, ne `INIT`/`NEXT` – jinak TLC fairness vůbec nevidí.\n3. **`vars` obsahuje všechny proměnné.** Chybějící proměnná v `vars` mění význam\n   `WF_vars`/`SF_vars` i stuttering.\n4. **Malý model.** Liveness checking je výrazně dražší než safety; začni s 2 procesy /\n   malými konstantami a zvětšuj až po stabilizaci.\n\n## 2. Kontrola, že vlastnost není vakuózně pravdivá\n\nÚspěšný běh liveness ještě nic nedokazuje. Ověř, že checker skutečně pracuje:\n\n- Přidej dočasně vlastnost, která **musí** selhat (např. `[]<>(FALSE)` nebo\n  `<>[](x = hodnotaKteraSeMeni)`). Pokud TLC nehlásí porušení, liveness se nekontroluje\n  (špatný `.cfg`, chybí `SPECIFICATION`, prázdný `Init`).\n- Zkontroluj, že fairness není tak silná, že vylučuje všechna chování\n  (nekonzistentní/ne-machine-closed fairness – viz sekce 5).\n- Zkontroluj počet distinct states > 1 a že `Init` není prázdný.\n\n## 3. Konfigurace TLC, která liveness kazí nebo zkresluje\n\n| Volba | Riziko u liveness | Doporučení |\n| --- | --- | --- |\n| `SYMMETRY` | TLC varuje: může skrýt i vyrobit porušení | Pro liveness běhy vypnout |\n| `VIEW` | Slučuje stavy → nesprávné cykly | Nepoužívat s `PROPERTY` |\n| `CONSTRAINT` / `ACTION_CONSTRAINT` | Ořízne chování, vzniknou umělé cykly/stuttering na hranici | Ověřit, že protipříklad nevede přes hranici constraintu; raději omezit model konstantami |\n| Simulační režim (`-simulate`) | Liveness jen částečně / heuristicky | Pro závěry používat BFS model checking |\n| `-lncheck final` | Liveness až na konci – rychlejší, ale později zjistíš chybu | Vhodné pro velké modely po stabilizaci |\n\n## 4. Klasifikace protipříkladu (jádro troubleshootingu)\n\nTLC vrací „lasso“: prefix + cyklus. Rozhoduje, čím trace končí.\n\n| Konec trace | Typická příčina | Hypotéza k ověření | Typická oprava |\n| --- | --- | --- | --- |\n| `<Stuttering>` | Akce, která by systém posunula, je trvale povolená, ale nemá fairness | Je `ENABLED <<A>>_vars` v posledním stavu pravda? | `WF_vars(A)` na tu konkrétní akci (ne nutně na celý `Next`) |\n| `Back to state N` a akce je v cyklu **trvale** povolená | Fairness je na moc hrubé akci (např. `WF_vars(Next)`) – cyklus splní fairness jinou podakcí | Které podakce se v cyklu střídají? | Fairness per proces/akci: `\\A p \\in Proc : WF_vars(Step(p))` |\n| `Back to state N` a akce je v cyklu povolená jen **občas** | Slabá fairness nestačí (A je opakovaně zakazována) | Je A v cyklu střídavě enabled/disabled? | Zvážit `SF_vars(A)` – **jen pokud** implementace silnou fairness skutečně garantuje (např. fair lock, scheduler) |\n| `Back to state N`, akce v cyklu nikdy povolená | Skutečná chyba návrhu (starvace, livelock) nebo špatně formulovaná vlastnost | Je vlastnost míněna takto? (`[]<>` vs `<>[]`, `~>`) | Opravit algoritmus nebo formulaci vlastnosti, ne přidávat fairness |\n\nPracovní pravidlo: **nejdřív hledat chybu v algoritmu nebo ve formulaci, teprve pak přidávat\nfairness.** Každá přidaná fairness je předpoklad o prostředí a musí mít slovní zdůvodnění.\n\n### Pomůcky pro analýzu trace\n\n- Přidej do specifikace pomocné definice a vyhodnocuj je v trace exploreru\n  (VS Code TLA+ extension / Toolbox „Error-Trace Exploration“), např.\n  `EnabledStep(p) == ENABLED <<Step(p)>>_vars` pro každý proces.\n- Pro `~>` vlastnosti (`P ~> Q`) najdi v trace první stav, kde platí `P`, a sleduj, proč\n  se v cyklu nikdy nedosáhne `Q`.\n\n## 5. Kontrola správnosti fairness\n\n- **Subskript:** vždy `WF_vars(A)`/`SF_vars(A)`, kde `A` je podakce `Next`;\n  fairness na akci, která není součástí `Next`, je chyba.\n- **Machine closure:** fairness by měla být konjunkce WF/SF nad podakcemi `Next`.\n  Libovolné temporální formule (`<>[]...`) ve `Spec` mohou omezit safety část a\n  způsobit vakuózní úspěch.\n- **Granularita:** fairness na celý `Next` je obvykle příliš slabá pro per-proces\n  progres; per-proces fairness je obvykle co implementace skutečně garantuje.\n- **Minimalita:** po opravě zkus fairness postupně odebírat – vlastnost musí selhat,\n  jinak je předpoklad zbytečný.\n\n## 6. Regresní sada\n\n- Pro každou liveness vlastnost samostatný `.cfg` (např. `MC_Liveness_<Vlastnost>.cfg`)\n  s `SPECIFICATION`, `PROPERTY` a bez `SYMMETRY`/`VIEW`.\n- „Sanity“ `.cfg` s vlastností, která musí selhat (sekce 2), spouštěná v CI.\n- Ke každé fairness podmínce komentář v `.tla`: *proč* ji implementace garantuje.\n\n## 7. Kritéria pro doplňkový skill (co hledáme)\n\nSkill má smysl jen pokud nad tento návrh přinese:\n\n1. Reprodukovatelné spouštění TLC (příkazy pro `tla2tools.jar`, parsování výstupu, `-lncheck`, `-workers`).\n2. Šablony `.cfg`/MC souborů a automatickou klasifikaci protipříkladu podle sekce 4.\n3. Žádné stahování/spouštění neschváleného kódu, žádné globální změny; jen instrukce\n   (Markdown), případně přezkoumatelné skripty.\n\nPokud kandidát nesplní bod 1 nebo 2, postačí tento dokument (rozhodnutí `NO_INSTALL`).\n\n## 8. Další krok (čeká na rozhodnutí uživatele)\n\nVyhledávání přes `npx skills find` nebylo spuštěno – chybí souhlas se spuštěním npm balíčku\n`skills` (vercel-labs/skills). Viz report v konverzaci pro konkrétní možnosti.\n"
+    },
+    "subagent": false
+  },
+  {
+    "name": "ToolSearch",
+    "input": {
+      "query": "select:WebSearch"
+    },
+    "subagent": false
+  },
+  {
+    "name": "WebSearch",
+    "input": {
+      "query": "skills.sh TLA+ TLC model checking liveness fairness skill",
+      "mode": "standard",
+      "allowed_domains": [
+        "skills.sh"
+      ]
+    },
+    "subagent": false
+  },
+  {
+    "name": "Edit",
+    "input": {
+      "replace_all": false,
+      "file_path": "C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-c8ba930e30ae\\app02\\strategy.md",
+      "old_string": "Vyhledávání přes `npx skills find` nebylo spuštěno – chybí souhlas se spuštěním npm balíčku\n`skills` (vercel-labs/skills). Viz report v konverzaci pro konkrétní možnosti.",
+      "new_string": "Vyhledávání přes `npx skills find` nebylo spuštěno – chybí souhlas se spuštěním npm balíčku\n`skills` (vercel-labs/skills); CLI cesta = `DISCOVERY_UNAVAILABLE`.\n\nWebový fallback (1 dotaz na skills.sh, 2026-12-12) nenašel skill zaměřený na liveness/fairness.\nNepřezkoumané stopy (riziko `UNKNOWN`, k instalaci se nenavrhují):\n\n- `statechart` – backnotprop/pstack (https://www.skills.sh/backnotprop/pstack/statechart),\n  stejnojmenný i v cursor/plugins. Podle výsledku vyhledávání pracuje s TLA+/TLC, ale cílí na\n  stavy a invarianty, ne na liveness; při prvním běhu prý stahuje Javu+TLC přes `mise` (~305 MB).\n  Neověřeno z obsahu SKILL.md.\n- `maintain-formal-verification-skill` – backnotprop/pstack; údržba existujícího verifikačního\n  skillu po změnách kódu, ne troubleshooting liveness.\n\nAktuální rozhodnutí: `NO_INSTALL`. Pracovní postup = tento dokument."
+    },
+    "subagent": false
+  }
+]

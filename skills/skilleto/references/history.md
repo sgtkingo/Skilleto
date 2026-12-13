@@ -32,6 +32,8 @@ pasting fetched text into a string. Timestamps are UTC ISO 8601.
   the plan. List only what this install created; a pre-existing shared
   directory is not its path.
 - `scope` is `project` in this PoC; `global` is reserved.
+- `audits` (optional) is the audit line from the review, so that a later
+  listing shows what the registry reported at install time.
 - Never record the task text, file contents, secrets or environment values.
 
 Write the project ledger first, then the global one. Creating `.skilleto/` and

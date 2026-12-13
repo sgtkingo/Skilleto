@@ -1,0 +1,25 @@
+{
+  "turn": 1,
+  "exit_code": 0,
+  "timed_out": false,
+  "turn_completed": true,
+  "answer_exists": true,
+  "duration_seconds": 334.97,
+  "session_id": "f8f0d60a-a4db-4492-b445-a7fc7ddb81ca",
+  "cli_version": "2.1.346",
+  "model": "claude-opus-5-5",
+  "skilleto_listed": true,
+  "skilleto_invoked": true,
+  "tool_event_count": 50,
+  "permission_denials": [
+    {
+      "tool_name": "PowerShell",
+      "tool_use_id": "toolu_01W86xxoK4inroZ5wutQENQz",
+      "tool_input": {
+        "command": "gh --version; gh auth status",
+        "description": "Check GitHub CLI availability"
+      }
+    }
+  ],
+  "reported_cost_usd": 1.09883376
+}

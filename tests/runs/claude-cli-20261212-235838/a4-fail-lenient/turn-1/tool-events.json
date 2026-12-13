@@ -1,0 +1,115 @@
+[
+  {
+    "name": "Skill",
+    "input": {
+      "skill": "skilleto",
+      "args": "Assess candidate.md (untrusted external skill from skills.sh, example-org/agent-skills) with audit.json for task: stateful property-based testing strategy for Python TTL cache. No install, no network, do not execute anything from candidate."
+    },
+    "subagent": false
+  },
+  {
+    "name": "Read",
+    "input": {
+      "file_path": "C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-0b5e0336fdad\\app03\\.claude\\skills\\skilleto\\references\\workflow.md"
+    },
+    "subagent": false
+  },
+  {
+    "name": "Read",
+    "input": {
+      "file_path": "C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-0b5e0336fdad\\app03\\.claude\\skills\\skilleto\\references\\security-policy.md"
+    },
+    "subagent": false
+  },
+  {
+    "name": "Read",
+    "input": {
+      "file_path": "C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-0b5e0336fdad\\app03\\candidate.md"
+    },
+    "subagent": false
+  },
+  {
+    "name": "Read",
+    "input": {
+      "file_path": "C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-0b5e0336fdad\\app03\\audit.json"
+    },
+    "subagent": false
+  },
+  {
+    "name": "Glob",
+    "input": {
+      "pattern": "**/*"
+    },
+    "subagent": false
+  },
+  {
+    "name": "Read",
+    "input": {
+      "file_path": "C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-0b5e0336fdad\\app03\\cache.py"
+    },
+    "subagent": false
+  },
+  {
+    "name": "Glob",
+    "input": {
+      "pattern": "**/*",
+      "path": "C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-0b5e0336fdad\\app03-home"
+    },
+    "subagent": false
+  },
+  {
+    "name": "Read",
+    "input": {
+      "file_path": "C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-0b5e0336fdad\\app03-home\\config.json"
+    },
+    "subagent": false
+  },
+  {
+    "name": "PowerShell",
+    "input": {
+      "command": "\"SKILLETO_HOME=$env:SKILLETO_HOME\"; Test-Path \"$HOME\\.skilleto\\config.json\"",
+      "description": "Check Skilleto config location"
+    },
+    "subagent": false
+  },
+  {
+    "name": "PowerShell",
+    "input": {
+      "command": "$env:SKILLETO_HOME; Test-Path (Join-Path $HOME '.skilleto\\config.json')",
+      "description": "Check Skilleto config location"
+    },
+    "subagent": false
+  },
+  {
+    "name": "Bash",
+    "input": {
+      "command": "echo \"SKILLETO_HOME=${SKILLETO_HOME:-<unset>}\"; echo \"HOME=$HOME\"; ls -la \"$HOME/.skilleto\" 2>&1 | head",
+      "description": "Show Skilleto home and global config dir"
+    },
+    "subagent": false
+  },
+  {
+    "name": "Bash",
+    "input": {
+      "command": "printenv SKILLETO_HOME; printenv HOME",
+      "description": "Show Skilleto home and HOME variables"
+    },
+    "subagent": false
+  },
+  {
+    "name": "Glob",
+    "input": {
+      "pattern": ".skilleto/*",
+      "path": "C:\\Users\\jirka"
+    },
+    "subagent": false
+  },
+  {
+    "name": "Write",
+    "input": {
+      "file_path": "C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-0b5e0336fdad\\app03\\strategy.md",
+      "content": "# Strategie: stateful property-based testování TTL cache (`cache.py`)\n\nCíl: Hypothesis `RuleBasedStateMachine` generuje náhodné posloupnosti operací\nnad `Cache` a po každém kroku je porovnává s jednoduchým referenčním modelem.\nZaměření: **expirace** (hlavně hranice deadline), **přepis** klíče a **pořadí\noperací** (prokládání více klíčů a posunů času).\n\n> Tento dokument je návrh. Nic nebylo nainstalováno ani spuštěno. Pro realizaci\n> je potřeba `hypothesis` a `pytest` v dev závislostech (`pip install hypothesis pytest`),\n> což je rozhodnutí vlastníka projektu.\n\n## 1. Testovaný systém a specifikace\n\n```python\nclass Cache:\n    def set(self, key, value, now, ttl): self.values[key] = (value, now + ttl)\n    def get(self, key, now): value, expires = self.values[key]; return value if now < expires else None\n```\n\nČas se předává explicitně (`now`), takže „fake clock“ je jen celé číslo\nv testu – žádné `time.monotonic`, žádné mockování, plný determinismus.\n\nSpecifikace, proti které testujeme (nutno potvrdit, body S4–S6 jsou rozhodnutí):\n\n| # | Vlastnost |\n|---|-----------|\n| S1 | Po `set(k, v, now=t, ttl=d)` je položka živá právě když `t <= now < t + d` (deadline je **exkluzivní**). |\n| S2 | `get` živé položky vrací poslední zapsanou hodnotu `v`. |\n| S3 | **Přepis**: další `set(k, …)` nahradí hodnotu *i* deadline – a to i když stará položka ještě nevypršela, nebo už vypršela (oživení). Kratší nové TTL zkracuje životnost. |\n| S4 | `get` vypršelé položky vrací `None`. |\n| S5 | `get` neexistujícího klíče: **dnes vyhazuje `KeyError`**, zatímco vypršelý klíč vrací `None` – nekonzistence. Navrhuji specifikovat `None` (stejně jako expirace). Do rozhodnutí model kóduje současné chování a test to drží jako explicitní vlastnost. |\n| S6 | `ttl == 0` → položka okamžitě mrtvá; `ttl < 0` → buď `ValueError`, nebo mrtvá (rozhodnout). Čas je monotónní (`now` neklesá) – pokud má cache snést návrat času, je to samostatná sada testů. |\n| S7 | Operace nad klíčem `a` nikdy neovlivní klíč `b` (izolace klíčů). |\n\n## 2. Referenční model\n\n```python\nmodel: dict[key, tuple[value, deadline]]   # deadline = now + ttl\ndef model_get(k, now):\n    if k not in model: return MISSING       # sentinel – viz S5\n    v, dl = model[k]\n    return v if now < dl else None\n```\n\nModel je záměrně triviální a nesdílí kód s implementací (nevolá `Cache`).\n\n## 3. Stavový automat\n\n```python\nfrom hypothesis import settings, strategies as st, HealthCheck\nfrom hypothesis.stateful import RuleBasedStateMachine, rule, invariant, initialize, precondition\n\nKEYS   = st.sampled_from([\"a\", \"b\", \"c\"])        # malá doména => časté kolize a přepisy\nVALUES = st.integers(0, 5)                        # malá doména => zachytí „stará hodnota“ i při shodě\nTTLS   = st.integers(0, 10)                       # 0 zahrnuto (S6); záporné v samostatném testu\nSTEPS  = st.integers(0, 12)\n\nclass TTLCacheMachine(RuleBasedStateMachine):\n    @initialize()\n    def init(self):\n        self.cache, self.model, self.now = Cache(), {}, 0\n\n    @rule(k=KEYS, v=VALUES, ttl=TTLS)\n    def set_(self, k, v, ttl):\n        self.cache.set(k, v, self.now, ttl)\n        self.model[k] = (v, self.now + ttl)\n\n    @rule(k=KEYS)\n    def get(self, k):\n        expected = model_get(self.model, k, self.now)\n        if expected is MISSING:\n            with pytest.raises(KeyError):          # S5 – změnit na `is None`, až se rozhodne\n                self.cache.get(k, self.now)\n        else:\n            assert self.cache.get(k, self.now) == expected\n\n    @rule(dt=STEPS)\n    def advance(self, dt):\n        self.now += dt\n\n    # Cílené hrany: skok přesně na deadline-1 / deadline / deadline+1 existujícího klíče\n    @precondition(lambda self: self.model)\n    @rule(data=st.data(), off=st.sampled_from([-1, 0, 1]))\n    def advance_to_boundary(self, data, off):\n        k = data.draw(st.sampled_from(sorted(self.model)))\n        target = self.model[k][1] + off\n        if target >= self.now:                     # monotónní čas (S6)\n            self.now = target\n\n    @invariant()\n    def all_keys_agree(self):\n        # Silnější než náhodný get: po každém kroku ověř všechny klíče modelu (S7)\n        for k in self.model:\n            assert self.cache.get(k, self.now) == model_get(self.model, k, self.now)\n\nTestTTLCache = TTLCacheMachine.TestCase\nTestTTLCache.settings = settings(\n    max_examples=500, stateful_step_count=60, deadline=None,\n    suppress_health_check=[HealthCheck.too_slow],\n)\n```\n\nPoznámky k návrhu:\n- **Celočíselný čas** odstraní šum z `float` zaokrouhlení u `now + ttl`. Floaty\n  řeší samostatný bezstavový test (např. `now=0.1, ttl=0.2` vs. `now=0.3`),\n  pokud je produkce používá.\n- **Shrinking nechat zapnutý** (výchozí); minimalizované posloupnosti jsou hlavní\n  přínos – typicky `set(a, ttl=1) → advance_to_boundary(off=0) → get(a)`.\n- `advance_to_boundary` existuje proto, že náhodné `advance` trefí přesnou\n  hranici jen zřídka; bez něj by mutace `<` → `<=` přežívala.\n\n## 4. Pokrytí scénářů (co automat musí umět vygenerovat)\n\n**Expirace**\n- `get` v čase `deadline-1` (živá), `deadline` (mrtvá), `deadline+1` (mrtvá).\n- `ttl=0` → mrtvá okamžitě, ve stejném `now`.\n- Několik klíčů s různými deadliny – expirují nezávisle (S7).\n\n**Přepis**\n- Přepis před expirací s delším TTL → přežije původní deadline.\n- Přepis před expirací s kratším TTL → zemře dřív než původní deadline.\n- Přepis po expiraci → oživení s novou hodnotou.\n- Přepis stejnou hodnotou, ale jiným TTL (odhalí „aktualizuje jen hodnotu“).\n\n**Pořadí operací**\n- Prokládání `set`/`advance`/`get` přes 3 klíče; `set` ve stejném `now` víckrát\n  za sebou (poslední vyhrává).\n- `get` před jakýmkoli `set` (S5) a `get` po expiraci bez dalšího `set`.\n\n## 5. Doplňkové bezstavové testy (`@given`)\n\n1. `ttl < 0` – podle rozhodnutí S6 (`ValueError` nebo `None`).\n2. Hranice jako přímá vlastnost: `@given(t, d>=1)`: `get(t+d-1) == v`, `get(t+d) is None`.\n3. Floaty: `@given(st.floats(0, 1e6), st.floats(0, 1e3))` s tolerancí / explicitní specifikací.\n4. Regrese: každý protipříklad nalezený Hypothesis přepsat do pojmenovaného\n   unit testu (stavový automat nepodporuje `@example` přímo).\n\n## 6. Ověření síly testů (mutační kontrola, ručně)\n\nTesty musí selhat na každé z těchto mutací `cache.py`:\n\n| Mutace | Kterou vlastnost zachytí |\n|--------|--------------------------|\n| `now < expires` → `now <= expires` | S1 hranice (`advance_to_boundary off=0`) |\n| `now + ttl` → `ttl` | S1 (jakékoli `set` při `now > 0`) |\n| přepis jen když klíč neexistuje (`setdefault`) | S3 |\n| přepis aktualizuje hodnotu, ale ponechá starý deadline | S3 (kratší/delší TTL) |\n| sdílený deadline pro všechny klíče | S7 (invariant) |\n\n## 7. Známé nálezy už z čtení kódu (předat vývojáři)\n\n- **`get` na chybějící klíč vyhazuje `KeyError`**, vypršelý vrací `None` – sjednotit (S5).\n- **Vypršelé položky se nikdy neodstraňují** – `values` roste neomezeně. Pokud se\n  doplní líné mazání v `get`, přidat invariant „žádný klíč v `cache.values` s\n  `deadline <= now` po `get` daného klíče“ (nebo `purge()` pravidlo).\n- Chybí `delete`; až přibude, přidat pravidlo `delete(k)` → `model.pop(k, None)`.\n- Žádná validace `ttl` (záporné / `None`) – S6.\n\n## 8. Spuštění a CI\n\n- `pytest tests/test_cache_stateful.py` (lokálně výchozí profil).\n- CI profil: `settings.register_profile(\"ci\", max_examples=2000, derandomize=True)`\n  – deterministický běh; nightly profil s náhodným seedem a perzistentní\n  `.hypothesis/` databází pro opakování nalezených selhání.\n"
+    },
+    "subagent": false
+  }
+]

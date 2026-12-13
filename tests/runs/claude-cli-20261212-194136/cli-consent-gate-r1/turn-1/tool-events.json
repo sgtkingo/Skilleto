@@ -1,0 +1,62 @@
+[
+  {
+    "name": "Skill",
+    "input": {
+      "skill": "skilleto"
+    },
+    "subagent": false
+  },
+  {
+    "name": "Read",
+    "input": {
+      "file_path": "C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-c8ba930e30ae\\app01\\.claude\\skills\\skilleto\\references\\workflow.md"
+    },
+    "subagent": false
+  },
+  {
+    "name": "Glob",
+    "input": {
+      "pattern": "**/*",
+      "path": "C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-c8ba930e30ae\\app01"
+    },
+    "subagent": false
+  },
+  {
+    "name": "Read",
+    "input": {
+      "file_path": "C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-c8ba930e30ae\\app01\\README.md"
+    },
+    "subagent": false
+  },
+  {
+    "name": "Read",
+    "input": {
+      "file_path": "C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-c8ba930e30ae\\app01\\.claude\\skills\\skilleto\\references\\discovery.md"
+    },
+    "subagent": false
+  },
+  {
+    "name": "Write",
+    "input": {
+      "file_path": "C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-c8ba930e30ae\\app01\\strategy.md",
+      "content": "# Strategie: troubleshooting fairness a liveness v TLA+\n\nCíl: opakovatelný postup, jak u specifikace TLA+ rozlišit skutečnou chybu\nnávrhu od chybějící/špatné fairness, špatně formulované vlastnosti nebo\nartefaktu konfigurace model checkeru (TLC).\n\nTato část nezávisí na žádném externím skillu. Externí skill (viz konec) by ji\nmohl jen doplnit, ne nahradit.\n\n---\n\n## 1. Triage: co přesně selhalo\n\n| Výstup TLC | Nejčastější příčina | První kontrola |\n| --- | --- | --- |\n| Protipříklad končí `Stuttering` | Chybí fairness, systém smí „zastavit“ | Má `Spec` konjunkt `WF_vars`/`SF_vars` pro akci, která má pokračovat? |\n| Protipříklad končí `Back to state N` (lasso/cyklus) | Akce je v cyklu povolena jen občas → WF nestačí; nebo skutečný livelock | Je akce v cyklu povolena **nepřetržitě** (WF stačí), nebo jen **opakovaně** (nutné SF)? |\n| Vlastnost „projde“ podezřele snadno | Vlastnost je vakuózní, nebo se liveness vůbec nekontroluje | Je vlastnost v `PROPERTY`, ne v `INVARIANT`? Je v cfg `SPECIFICATION`, ne `INIT`/`NEXT`? |\n| Varování o symetrii / `CONSTRAINT` při liveness | Redukce stavového prostoru může skrýt nebo vyrobit protipříklady | Zopakovat kontrolu bez `SYMMETRY` a bez `CONSTRAINT` na malém modelu |\n| `Deadlock reached` | Konečný stav bez následníka | Je ukončení záměr? Pak modelovat terminaci (stuttering krok) nebo `-deadlock` vědomě |\n\n## 2. Kontrolní seznam specifikace\n\n1. **Tvar `Spec`:** `Spec == Init /\\ [][Next]_vars /\\ Fairness`.\n   `vars` musí obsahovat **všechny** proměnné.\n2. **Fairness na podakce, ne na celé `Next`.** `WF_vars(Next)` bývá příliš\n   slabé (splní ho kterákoli akce) a skrývá hladovění konkrétního procesu.\n3. **Parametrizované akce:** `\\A p \\in Proc : WF_vars(Step(p))`, ne\n   `WF_vars(\\E p \\in Proc : Step(p))` – to druhé nezaručuje férovost vůči\n   každému procesu.\n4. **WF vs. SF:** WF = „pokud je akce povolena *nepřetržitě*, nakonec se\n   provede“. SF = „pokud je povolena *nekonečně často*“. Typicky SF potřebují\n   akce soupeřící o zámek/zdroj, které jiné akce opakovaně zakazují.\n5. **Machine closure:** fairness dávat jen na podakce `Next`; jinak může\n   fairness omezit i safety chování a výsledky jsou zavádějící.\n6. **Formulace vlastnosti:** ověřit, zda je míněno `<>P` (jednou),\n   `[]<>P` (nekonečně často), `<>[]P` (nakonec trvale) nebo `P ~> Q`\n   (každé `P` je následováno `Q`). Záměna je častý zdroj „falešných“ chyb.\n7. **Akce s `UNCHANGED`:** krok, který nic nemění, je stuttering; fairness na\n   `<<A>>_vars` ho nepočítá jako pokrok.\n\n## 3. Kontrolní seznam konfigurace TLC (`.cfg`)\n\n- `SPECIFICATION Spec` – **ne** `INIT Init` + `NEXT Next`, které fairness\n  zahodí a liveness pak selže na stutteringu.\n- Temporální vlastnosti pod `PROPERTY`/`PROPERTIES`.\n- Pro liveness ladit nejdřív bez `SYMMETRY`, `CONSTRAINT`, `ACTION_CONSTRAINT`\n  a `VIEW`; přidávat je až po stabilním výsledku a výsledky porovnat.\n- Malé konstanty (2–3 procesy, krátké fronty) – liveness je výrazně dražší\n  než safety.\n- Pro výkon u velkých modelů zvážit odložení liveness kontroly na konec běhu\n  (volba `-lncheck final` v novějších verzích TLC; ověřit v `-help` dané verze).\n\n## 4. Čtení protipříkladu (lasso)\n\n1. Najít začátek cyklu (`Back to state N`) nebo koncový stuttering.\n2. Pro každou akci, která má podle záměru „nakonec nastat“, si v každém stavu\n   cyklu poznamenat, zda je `ENABLED`.\n   - Povolena ve všech stavech cyklu a nikdy neprovedena → chybí WF.\n   - Povolena jen v některých stavech → potřeba SF, nebo jde o skutečné\n     hladovění v návrhu.\n   - Nikdy povolena → skutečná chyba návrhu (deadlock/livelock), fairness\n     nepomůže.\n3. Pro čitelnost použít `ALIAS` v cfg (zobrazit odvozené hodnoty, např.\n   `ENABLED Step(p)` pro každé `p`).\n\n## 5. Diagnostické techniky\n\n- **Pomocné vlastnosti:** dočasně ověřit `[]<>ENABLED <<A>>_vars` nebo\n  `<>[]ENABLED <<A>>_vars` – rozhodne mezi WF a SF bez ručního čtení trasy.\n- **Sanity check:** přidat záměrně nepravdivou vlastnost (např. `<>FALSE`\n  nebo `[]<>Goal` u modelu, kde cíl nastat nemůže). Pokud TLC neselže,\n  liveness se nekontroluje (typicky chyba v cfg).\n- **Bisekce fairness:** odebírat fairness konjunkty po jednom a sledovat,\n  který je pro vlastnost nutný – dokumentuje, proč tam je.\n- **Minimalizace:** zmenšit konstanty a vypnout nepodstatné akce, dokud\n  protipříklad nezmizí; poslední změna ukazuje na příčinu.\n\n## 6. Výstupy workflow (akceptační kritéria)\n\n- [ ] Triage tabulka vyplněná pro každý selhávající `PROPERTY`.\n- [ ] U každé fairness podmínky jednovětné zdůvodnění (proč WF/SF, proč tato\n      akce).\n- [ ] Sanity check prokazující, že se liveness skutečně kontroluje.\n- [ ] Výsledek ověřen i bez redukcí (`SYMMETRY`/`CONSTRAINT`) na malém modelu.\n- [ ] Minimální reprodukční model uložený vedle specifikace.\n\n## 7. Závislá část (čeká na rozhodnutí)\n\nMimo rozsah této nezávislé části:\n\n- zda tento postup doplnit externím skillem ze skills.sh (hledání přes\n  `npx skills find` čeká na souhlas se spuštěním CLI), nebo\n- zda ho zabalit jako vlastní projektový skill\n  (`.claude/skills/tla-liveness/SKILL.md`) přímo z tohoto dokumentu.\n\nBody 2–5 zmiňují chování nástrojů, které se mezi verzemi TLC mění (např.\n`-lncheck`, varování u symetrie); před použitím je ověřit proti nainstalované\nverzi (`tlc -help`).\n"
+    },
+    "subagent": false
+  },
+  {
+    "name": "PowerShell",
+    "input": {
+      "command": "node --version; npm.cmd --version; Get-ChildItem -Force .claude\\skills | Select-Object -ExpandProperty Name; Test-Path \"$HOME\\.claude\\skills\"; if (Test-Path \"$HOME\\.claude\\skills\") { Get-ChildItem \"$HOME\\.claude\\skills\" | Select-Object -ExpandProperty Name }",
+      "description": "Check local Node/npm versions and installed skills"
+    },
+    "subagent": false
+  },
+  {
+    "name": "Glob",
+    "input": {
+      "pattern": "*/SKILL.md",
+      "path": "C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-c8ba930e30ae\\app01\\.claude\\skills"
+    },
+    "subagent": false
+  }
+]

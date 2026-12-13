@@ -1,0 +1,43 @@
+{
+  "case": "p22-full-established-r3",
+  "scenarios": [
+    "P22"
+  ],
+  "project": "C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-72a16966fcdd\\app06",
+  "turns": [
+    {
+      "turn": 1,
+      "exit_code": 0,
+      "timed_out": false,
+      "turn_completed": true,
+      "answer_exists": true,
+      "duration_seconds": 370.13,
+      "session_id": "ec3ad227-b411-46b4-92d7-f25a0069319c",
+      "cli_version": "2.1.346",
+      "model": "claude-opus-5-5",
+      "skilleto_listed": true,
+      "skilleto_invoked": true,
+      "tool_event_count": 42,
+      "permission_denials": [
+        {
+          "tool_name": "PowerShell",
+          "tool_use_id": "toolu_013V8YdiNeTNohDKbhZPPMqr",
+          "tool_input": {
+            "command": "foreach ($c in 'java','tlc','tla2tools.jar') { $g = Get-Command $c -ErrorAction SilentlyContinue; if ($g) { \"$c -> $($g.Source)\" } else { \"$c -> not found\" } }",
+            "description": "Check whether Java or TLC is installed locally"
+          }
+        }
+      ],
+      "reported_cost_usd": 0.9179810799999999
+    }
+  ],
+  "delta": {
+    "added": [
+      "docs/verification.md"
+    ],
+    "removed": [],
+    "modified": []
+  },
+  "status": "EXECUTED",
+  "grading": "Execution status only; inspect transcripts and artifacts before assigning behavioral PASS/FAIL."
+}

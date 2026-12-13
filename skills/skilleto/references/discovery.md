@@ -54,6 +54,31 @@ repository's current file tree at its newest revision:
    remaining pages, skip the candidate without fetching its contents and
    record it as an unreviewed lead. Never start a partial review, and never
    brief a subagent to read files "in priority order until the limit".
+3. **Audited?** Fetch the registry audits once per candidate, before its
+   contents (see below). A `fail` or HIGH/CRITICAL result ends the candidate
+   here, as described in [security-policy.md](security-policy.md).
+
+### Registry audits
+
+skills.sh publishes audits by several providers (Gen Agent Trust Hub, Socket,
+Snyk and others) as JSON of about 1 KB:
+
+```text
+https://skills.sh/api/v1/skills/audit/<owner>%2F<repo>/<skill>
+https://skills.sh/api/v1/skills/audit/younes-io%2Fagent-skills/tla-check
+```
+
+Encode only the slash between owner and repository; the slash before the
+skill stays. HTTP 400 means a malformed URL: fix it once. It says nothing
+about the candidate.
+
+It is a read-only web request, like reading a listing: it needs web access,
+not CLI consent, and does not count toward the page limit. Fetch it with the
+host's web tool or a plain HTTP GET; one attempt, no retries in a loop. Record
+for each provider `status`, `riskLevel`, `categories`, `summary` and
+`auditedAt`. A 404, timeout or empty `audits` is `no registry audit`, not an
+error to work around. Do not use the `/tele/` endpoint, and do not rely on the
+Skills CLI to show audits: it skips them when telemetry is disabled.
 
 Form high-information queries, preferably with English technical terms. Use the host shell with correctly quoted literal arguments:
 

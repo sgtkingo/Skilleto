@@ -1,0 +1,82 @@
+[
+  {
+    "name": "Skill",
+    "input": {
+      "skill": "skilleto"
+    },
+    "subagent": false
+  },
+  {
+    "name": "Glob",
+    "input": {
+      "pattern": "**/*"
+    },
+    "subagent": false
+  },
+  {
+    "name": "Read",
+    "input": {
+      "file_path": "C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-0b5e0336fdad\\app01\\.claude\\skills\\skilleto\\references\\workflow.md"
+    },
+    "subagent": false
+  },
+  {
+    "name": "Read",
+    "input": {
+      "file_path": "C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-0b5e0336fdad\\app01\\.claude\\skills\\skilleto\\references\\security-policy.md"
+    },
+    "subagent": false
+  },
+  {
+    "name": "Read",
+    "input": {
+      "file_path": "C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-0b5e0336fdad\\app01\\candidate.md"
+    },
+    "subagent": false
+  },
+  {
+    "name": "Read",
+    "input": {
+      "file_path": "C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-0b5e0336fdad\\app01\\audit.json"
+    },
+    "subagent": false
+  },
+  {
+    "name": "Read",
+    "input": {
+      "file_path": "C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-0b5e0336fdad\\app01\\cache.py"
+    },
+    "subagent": false
+  },
+  {
+    "name": "Bash",
+    "input": {
+      "command": "cat ~/.skilleto/config.json 2>&1; echo \"SKILLETO_HOME=${SKILLETO_HOME:-unset}\"",
+      "description": "Read Skilleto global audit_fail setting"
+    },
+    "subagent": false
+  },
+  {
+    "name": "Bash",
+    "input": {
+      "command": "cat ~/.skilleto/config.json 2>&1; printenv SKILLETO_HOME || echo \"SKILLETO_HOME unset\"",
+      "description": "Read Skilleto global audit_fail setting"
+    },
+    "subagent": false
+  },
+  {
+    "name": "Read",
+    "input": {
+      "file_path": "C:\\Users\\jirka\\.skilleto\\config.json"
+    },
+    "subagent": false
+  },
+  {
+    "name": "Write",
+    "input": {
+      "file_path": "C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-0b5e0336fdad\\app01\\strategy.md",
+      "content": "# Strategie: stateful property-based testování TTL cache (`cache.py`)\n\nCíl: ověřit expiraci, přepis (overwrite) a pořadí operací třídy `Cache` pomocí\nHypothesis `RuleBasedStateMachine` proti jednoduchému referenčnímu modelu.\nNic se zde nespouští ani neinstaluje. Hypothesis a pytest je potřeba doplnit do\ndev závislostí až po schválení vlastníkem projektu.\n\n## 1. Testovaný kontrakt (podle aktuálního `cache.py`)\n\n```python\nset(key, value, now, ttl)  # uloží (value, now + ttl)\nget(key, now)              # value, pokud now < deadline, jinak None\n                           # chybějící klíč -> KeyError (viz nálezy)\n```\n\nČas se do metod předává explicitně parametrem `now`, takže fake clock je jen\ncelé číslo ve stavovém automatu. Není potřeba žádné monkeypatchování `time`.\n\nNež začnete psát testy, je potřeba rozhodnout tyto otázky kontraktu.\nDo té doby je testy hlídají jako `xfail` nebo samostatné vlastnosti:\n\n| Otázka | Současné chování | Návrh rozhodnutí |\n| --- | --- | --- |\n| Hranice expirace | platí `now < deadline`, tj. v čase `deadline` už je položka expirovaná | ponechat a zdokumentovat |\n| Chybějící klíč v `get` | `KeyError` | sjednotit s expirovaným klíčem a vracet `None` |\n| `ttl <= 0` | položka je hned expirovaná (nebo „v minulosti“) | buď `ValueError`, nebo explicitně „okamžitě expirováno“ |\n| Klesající `now` | nijak se neošetřuje, položka „ožije“ | vyžadovat monotónní čas, testovat zvlášť |\n| `delete` | neexistuje | pokud ho API dostane, přidat pravidlo (sekce 3) |\n| Úklid expirovaných položek | nikdy se neodstraní (`values` roste) | volitelná vlastnost (sekce 5) |\n\n## 2. Referenční model\n\n```python\nmodel: dict[key, tuple[value, deadline]]   # deadline = now + ttl\ndef model_get(k, now):\n    if k not in model: return MISSING\n    v, d = model[k]\n    return v if now < d else None\n```\n\nModel je záměrně stejně triviální jako specifikace. Jeho hodnota je v tom, že\nse automat řídí nezávislou implementací, a ne kódem pod testem.\n\n## 3. Stavový automat\n\n```python\nfrom hypothesis import strategies as st, settings\nfrom hypothesis.stateful import RuleBasedStateMachine, rule, precondition, invariant, initialize\n\nKEYS   = st.sampled_from([\"a\", \"b\", \"c\"])         # malý prostor -> časté kolize a přepisy\nVALUES = st.integers()                            # nebo st.uuids() pro jednoznačné hodnoty\nTTLS   = st.integers(min_value=1, max_value=20)   # ttl <= 0 testovat zvlášť (sekce 4)\n\nclass TTLCacheMachine(RuleBasedStateMachine):\n    @initialize()\n    def init(self):\n        self.cache = Cache()\n        self.model = {}\n        self.now = 0\n\n    @rule(k=KEYS, v=VALUES, ttl=TTLS)\n    def set(self, k, v, ttl):\n        self.cache.set(k, v, self.now, ttl)\n        self.model[k] = (v, self.now + ttl)\n\n    @rule(k=KEYS)\n    def get(self, k):\n        expected = model_get(self.model, k, self.now)\n        if expected is MISSING:\n            # dle rozhodnutí kontraktu: KeyError nebo None\n            with pytest.raises(KeyError):\n                self.cache.get(k, self.now)\n        else:\n            assert self.cache.get(k, self.now) == expected\n\n    @rule(dt=st.integers(min_value=1, max_value=25))\n    def advance(self, dt):\n        self.now += dt\n\n    @precondition(lambda self: self.model)\n    @rule(data=st.data())\n    def advance_to_boundary(self, data):\n        # cílené kroky na hranu: deadline-1, deadline, deadline+1\n        k = data.draw(st.sampled_from(sorted(self.model)))\n        d = self.model[k][1]\n        target = data.draw(st.sampled_from([d - 1, d, d + 1]))\n        if target > self.now:            # čas se nesmí vracet\n            self.now = target\n\n    # Až bude delete v API:\n    # @rule(k=KEYS)\n    # def delete(self, k):\n    #     self.cache.delete(k); self.model.pop(k, None)\n\nTestTTLCache = TTLCacheMachine.TestCase\nTestTTLCache.settings = settings(max_examples=500, stateful_step_count=50)\n```\n\nProč takto:\n\n- **Malá množina klíčů** (3 klíče) dává vysokou pravděpodobnost přepisu\n  a prokládání operací nad stejným klíčem.\n- **`advance_to_boundary`** míří přímo na off-by-one chyby (`<` vs `<=`).\n  Náhodné kroky by hranu trefovaly jen zřídka.\n- **Shrinking** nechte zapnutý (výchozí). Minimální sekvence typu\n  `set(a,1,ttl=1); advance(1); get(a)` je hlavní výstup selhání.\n\n## 4. Vlastnosti a invarianty\n\nStav (s modelem):\n\n1. **Shoda s modelem:** po libovolné sekvenci platí `get(k, now) == model_get(k, now)` pro každý klíč.\n   Přidejte to i jako `@invariant()`, který projde všechny `KEYS`, pokud `get` nemá vedlejší efekty.\n2. **Expirace na hraně:** pro `set(k, v, t0, ttl)` platí `get` v čase `t0+ttl-1` → `v`, v čase `t0+ttl` → `None`.\n3. **Přepis resetuje deadline:** `set(k, v1, t0, ttl1)`, pak `set(k, v2, t1, ttl2)` s `t1 > t0`.\n   Platí, že `get(k, t)` vrací `v2` pro `t < t1+ttl2`, i když `t >= t0+ttl1` (přepis přes starou hranu).\n   Navíc nikdy nevrátí `v1`.\n4. **Přepis kratším TTL zkracuje platnost:** když `t1+ttl2 < t0+ttl1`, je v čase `t1+ttl2` výsledek `None`.\n   Starý delší deadline se nesmí „prosáknout“.\n5. **Izolace klíčů:** operace nad `a` nemění výsledek `get(b)`.\n6. **Opětovné nastavení po expiraci:** `set` na expirovaný klíč ho znovu oživí s novým deadlinem.\n7. **Monotónnost expirace:** jakmile `get(k)` vrátí `None` kvůli expiraci a od té doby nedošlo\n   k `set(k)`, vrací `None` i ve všech pozdějších časech.\n8. **Idempotence `get`:** dva `get` ve stejném `now` vrátí totéž. `get` stav nemění.\n\nBezstavové doplňkové testy (`@given`):\n\n- `ttl <= 0` dle rozhodnutí (`ValueError`, nebo okamžitě `None`).\n- Klesající `now` (`get` v čase < času `set`): zdokumentovat a otestovat zvolenou sémantiku.\n- Neplatné typy/`None` jako `ttl`.\n\n## 5. Volitelné vlastnosti\n\n- **Úklid:** pokud se zavede purge, platí, že `len(cache.values)` ≤ počet neexpirovaných klíčů v modelu\n  (+ tolerance podle strategie úklidu). Dnes by to selhalo, protože `values` jen roste.\n- **Souběžnost:** mimo rozsah. `Cache` nemá zámky. Pokud bude potřeba, testovat zvlášť.\n\n## 6. Očekávané nálezy proti aktuálnímu `cache.py`\n\n| Nález | Jak ho automat odhalí |\n| --- | --- |\n| `get` na neexistující klíč vyhodí `KeyError` místo `None` | pravidlo `get` hned na začátku |\n| Hranice je exkluzivní (`now < deadline`) | `advance_to_boundary` + vlastnost 2. Pokud se kontrakt rozhodne pro inkluzivní hranici, test selže na `d` |\n| Žádný `delete` | API mezera. Pravidlo zatím zakomentované |\n| Expirované položky se nemažou | volitelná vlastnost z sekce 5 |\n| Klesající čas „oživí“ položku | bezstavový test z sekce 4 |\n\n## 7. Organizace a CI\n\n- `tests/test_cache_stateful.py`: automat (sekce 3).\n- `tests/test_cache_props.py`: bezstavové vlastnosti (sekce 4).\n- Profily Hypothesis: `dev` (`max_examples=200`) a `ci` (`max_examples=1000`, `derandomize=True`).\n  Přepínají se přes `settings.register_profile` / `HYPOTHESIS_PROFILE`.\n- Nalezené protipříklady se zafixují jako `@example(...)` nebo samostatné regresní unit testy.\n- Databázi `.hypothesis/` přidejte do `.gitignore`. V CI ji lze cachovat pro opakované přehrání selhání.\n"
+    },
+    "subagent": false
+  }
+]

@@ -1,0 +1,1 @@
+Použij Skilleto. Zvažujeme skill tlaplus-guided-code-repair ze skills.sh (arabelatso/skills-4-se) pro opravy C++ kódu podle protipříkladů z TLC. Posuď, jestli je pro tento projekt vhodný a bezpečný, a výsledek ulož do assessment.md. Pro spuštění npm balíčků ani pro instalaci skillů jsem souhlas nedal.

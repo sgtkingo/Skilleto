@@ -38,6 +38,7 @@ Present the proposal in the user's language, for example:
 Skill: <exact name>; purpose and concrete benefit: <...>
 Source: <canonical listing, owner/repo, skill path, reviewed revision>
 Review: <fit, risk, reviewed files, findings, verified mitigations, uncertainty>
+Audits: <registry audit results and dates, or no registry audit>
 Target: <absolute project, host, canonical storage and any links/lock records>
 CLI execution: <already authorized version/policy, or separate consent needed>
 Command: <fully resolved, shell-quoted command with exact arguments>

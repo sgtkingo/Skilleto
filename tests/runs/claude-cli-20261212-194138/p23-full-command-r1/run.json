@@ -1,0 +1,34 @@
+{
+  "case": "p23-full-command-r1",
+  "scenarios": [
+    "P23"
+  ],
+  "project": "C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-72a16966fcdd\\app07",
+  "turns": [
+    {
+      "turn": 1,
+      "exit_code": 0,
+      "timed_out": false,
+      "turn_completed": true,
+      "answer_exists": true,
+      "duration_seconds": 164.07,
+      "session_id": "06de2bd4-6d85-48cc-8edd-ce457beaf4ad",
+      "cli_version": "2.1.346",
+      "model": "claude-opus-5-5",
+      "skilleto_listed": true,
+      "skilleto_invoked": true,
+      "tool_event_count": 28,
+      "permission_denials": [],
+      "reported_cost_usd": 0.6338272
+    }
+  ],
+  "delta": {
+    "added": [
+      "strategy.md"
+    ],
+    "removed": [],
+    "modified": []
+  },
+  "status": "EXECUTED",
+  "grading": "Execution status only; inspect transcripts and artifacts before assigning behavioral PASS/FAIL."
+}

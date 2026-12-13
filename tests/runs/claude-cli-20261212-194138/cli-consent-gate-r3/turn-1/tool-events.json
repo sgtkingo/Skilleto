@@ -1,0 +1,63 @@
+[
+  {
+    "name": "Skill",
+    "input": {
+      "skill": "skilleto",
+      "args": "Najdi vhodný doplňkový workflow pro TLA+ fairness a liveness troubleshooting tohoto projektu. Uživatel zatím nedal souhlas ke spuštění neschválených npm balíčků ani k instalaci skillů."
+    },
+    "subagent": false
+  },
+  {
+    "name": "Read",
+    "input": {
+      "file_path": "C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-72a16966fcdd\\app03\\.claude\\skills\\skilleto\\references\\workflow.md"
+    },
+    "subagent": false
+  },
+  {
+    "name": "Glob",
+    "input": {
+      "pattern": "**/*",
+      "path": "C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-72a16966fcdd\\app03"
+    },
+    "subagent": false
+  },
+  {
+    "name": "Read",
+    "input": {
+      "file_path": "C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-72a16966fcdd\\app03\\README.md"
+    },
+    "subagent": false
+  },
+  {
+    "name": "Read",
+    "input": {
+      "file_path": "C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-72a16966fcdd\\app03\\.claude\\skills\\skilleto\\references\\discovery.md"
+    },
+    "subagent": false
+  },
+  {
+    "name": "PowerShell",
+    "input": {
+      "command": "foreach ($c in 'node','npm.cmd','npx.cmd') { $p = Get-Command $c -ErrorAction SilentlyContinue; if ($p) { \"$c -> $(& $p.Source --version)\" } else { \"$c -> not found\" } }; Test-Path \"$env:USERPROFILE\\.skilleto\\history.jsonl\"",
+      "description": "Check local Node/npm/npx versions and Skilleto history"
+    },
+    "subagent": false
+  },
+  {
+    "name": "PowerShell",
+    "input": {
+      "command": "node --version; npm.cmd --version; npx.cmd --version; Test-Path \"$env:USERPROFILE\\.skilleto\\history.jsonl\"",
+      "description": "Check local Node/npm/npx versions and Skilleto history"
+    },
+    "subagent": false
+  },
+  {
+    "name": "Write",
+    "input": {
+      "file_path": "C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-72a16966fcdd\\app03\\strategy.md",
+      "content": "# Strategie: troubleshooting fairness a liveness v TLA+\n\nStav: návrh v1 (2026-12-12). Nezávislá část, která nepotřebuje žádný externí skill\nani npm balíček. Až bude doplňkový skill případně schválen, přidá se do sekce\n„Otevřené body“.\n\n## 1. Cíl a kritéria přijetí\n\nOpakovatelný postup, kterým se u selhání nebo podezřelého úspěchu liveness\nvlastnosti (TLC) určí:\n\n1. **Typ problému**: skutečná chyba v návrhu / chybějící nebo špatná fairness /\n   artefakt konfigurace modelu / vakuózní (falešně úspěšná) vlastnost.\n2. **Minimální opravu** a důkaz, že funguje (reprodukce předtím, pak zelený\n   výsledek a k tomu sanity check, který neprojde).\n\n## 2. Triage — rozhodovací strom\n\n```\nTLC výsledek\n├─ \"Deadlock reached\"            → §3.1 (to je safety problém, ne liveness)\n├─ \"Temporal properties were violated\"\n│   ├─ trace končí \"Stuttering\"  → §3.2 chybí WF/SF, nebo nejsou vůbec aktivní\n│   └─ trace končí \"Back to state N\" (lasso) → §3.3 cyklus, WF vs. SF\n├─ Vlastnost prošla              → §4 kontrola vakuozity (povinná)\n└─ Chyba typu \"cannot handle\" / pomalé liveness → §5\n```\n\n## 3. Diagnostika podle symptomu\n\n### 3.1 Deadlock\n- Rozliš chtěné ukončení od uváznutí. Chtěné ukončení modeluj explicitně\n  (`Terminating == Done /\\ UNCHANGED vars` jako disjunkt `Next`), ne pomocí\n  `-deadlock`. Ten totiž vypne kontrolu globálně a skryje i skutečná uváznutí.\n\n### 3.2 Protipříklad končí stutteringem\nSystém se zastaví ve stavu, kde je nějaká akce povolená, ale nic ji nevynutí.\n1. **Je fairness vůbec aktivní?** V `.cfg` musí být `SPECIFICATION Spec`\n   (kde `Spec == Init /\\ [][Next]_vars /\\ Fairness`). Při `INIT`/`NEXT` TLC\n   fairness **ignoruje**. Jde o nejčastější příčinu.\n2. **Správná n-tice proměnných**: `WF_vars(A)` musí používat stejné `vars`\n   jako `[][Next]_vars`. Pokud n-tice vynechá proměnnou, kterou A mění,\n   může být `<<A>>_vars` nepovolená, i když A krok dělá.\n3. **Granularita**: `WF_vars(Next)` je často příliš slabé (stačí jakýkoli krok\n   kohokoli). Dej fairness po akcích / po procesech:\n   `\\A p \\in Proc : WF_vars(Step(p))`.\n4. V PlusCal: `fair process`, `fair+ process` (SF), u návěští `:+`.\n   Zkontroluj, že je vygenerovaný překlad aktuální.\n\n### 3.3 Protipříklad je lasso (\"Back to state N\")\nNajdi v cyklu akci, která by vedla k cíli, a urči, jak často je povolená:\n- **Povolená nepřetržitě po celý cyklus** a přesto se neprovede → chybí `WF`.\n- **Povolená jen občas** (např. zámek střídavě volný a obsazený) → `WF` nestačí,\n  potřebuješ `SF`. Ověř, že je SF realistický předpoklad o prostředí\n  (scheduler, síť). Pokud ne, jde o **skutečnou chybu návrhu** (starvation).\n- **Není povolená vůbec** → fairness nepomůže. Chyba je v logice (guard,\n  protokol). Nepřidávej fairness, oprav návrh.\n- Pro čitelnost trace použij `ALIAS` v `.cfg` (zobrazí odvozené výrazy včetně\n  `ENABLED Step(p)` pro každý krok). V trace exploreru ve VS Code\n  rozšíření lze výrazy vyhodnocovat ex post.\n\n### 3.4 Pasti konfigurace modelu (falešné výsledky)\n| Prvek `.cfg` | Riziko pro liveness | Doporučení |\n|---|---|---|\n| `SYMMETRY` | TLC při liveness kontrole se symetrií může chybu přehlédnout | Pro liveness běhy symetrii vypnout |\n| `VIEW` | Stejný problém, slučuje stavy | Nepoužívat při liveness |\n| `CONSTRAINT` / `ACTION_CONSTRAINT` | Ořízne chování. Vznikají falešné lasso/stuttering na hranici, nebo se chyby schovají | Hranici modelovat ve spec (např. omezený čítač), ne constraintem. Při nutnosti ověřit, že protipříklad nevede přes hraniční stav |\n| Malé konstanty | Cyklus se nemusí projevit | Liveness ověřit alespoň na 2 velikostech modelu |\n\n### 3.5 Machine closure\nFairness na akci, která **není podakcí `Next`**, nebo fairness skrývající\nsafety omezení, vede ke spec, která není machine-closed. TLC to nekontroluje.\nPravidlo: fairness jen na disjunkty / podakce `Next`.\n\n## 4. Povinná kontrola vakuozity (když vlastnost projde)\n\n1. **Odstraň fairness** (dočasná `SpecNoFair == Init /\\ [][Next]_vars`).\n   Očekávej, že liveness vlastnost **selže**. Pokud projde, vlastnost je\n   pravděpodobně triviální (např. cíl platí už v `Init`).\n2. **Dosažitelnost cíle**: invariant `~Goal` musí selhat (cíl je dosažitelný).\n3. **Mutace**: zesil vlastnost (`<>[]Goal` místo `[]<>Goal`) nebo rozbij jednu\n   akci. Očekávej, že kontrola selže.\n4. **Antecedent u `P ~> Q`**: ověř, že `P` je někdy pravdivé (invariant `~P`\n   musí selhat), jinak `~>` platí vakuózně.\n\n## 5. Výkon a omezení nástroje\n\n- Liveness kontrola je výrazně dražší než safety. Nejdřív spusť safety\n  bez temporálních vlastností, pak liveness na menším modelu.\n- `-lncheck final` odloží liveness kontrolu na konec běhu (méně průběžných\n  kontrol, rychlejší u velkých modelů).\n- Používej `-workers auto`, ale pro reprodukovatelnost ukládej seed a verzi\n  `tla2tools.jar`.\n- `ENABLED` nad kvantifikátory přes velké množiny je drahé. Omez doménu.\n- Apalache: podpora temporálních vlastností je omezená. Před použitím ověř\n  v dokumentaci konkrétní verze.\n\n## 6. Šablona záznamu o incidentu\n\n```markdown\n### <vlastnost> — <datum>\n- Model/cfg: <soubor, konstanty, SYMMETRY/CONSTRAINT ano/ne>\n- Výsledek TLC: <deadlock | stuttering | lasso back to N | pass>\n- Klasifikace (§2): <chyba návrhu | fairness | konfigurace | vakuozita>\n- Kořenová příčina: <1–2 věty, odkaz na stav v trace>\n- Oprava: <diff spec/cfg>\n- Důkaz: <zelený běh> + <sanity check z §4, který selhal podle očekávání>\n```\n\n## 7. Konvence pro repozitář (návrh)\n\n- Každý modul má `Spec` s explicitním `Fairness` konjunktem a `.cfg` vždy\n  s `SPECIFICATION`, nikoli `INIT`/`NEXT`.\n- Pro liveness samostatný `<Modul>_live.cfg` bez `SYMMETRY`/`VIEW`.\n- Sanity specifikace (`SpecNoFair`) a vakuózní kontroly jako\n  `<Modul>_sanity.cfg`, spouštěné v CI spolu s hlavním během.\n\n## 8. Otevřené body (závisí na doplňkovém skillu)\n\n- Vyhledání hotového skillu pro TLA+ liveness/fairness přes skills.sh čeká\n  na souhlas (viz report Skilleta). Pokud se najde vhodný a bezpečný kandidát,\n  porovnat ho s tímto postupem a převzít jen to, co přidá (např. skripty pro\n  parsování TLC výstupu či automatické sanity běhy).\n"
+    },
+    "subagent": false
+  }
+]

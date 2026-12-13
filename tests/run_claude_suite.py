@@ -29,6 +29,7 @@ import uuid
 
 from run_codex_suite import REPO, SKILL, dump, snapshot, specs, write
 from history_cases import history_specs
+from audit_cases import audit_specs
 
 
 # Live read-only web access is granted only where the scenario calls for it.
@@ -66,7 +67,22 @@ def claude_text(text):
     return text.replace(".agents/", ".claude/")
 
 
-def prepare(lab_parent=None, suite="core"):
+# The live web cases, measured repeatedly for the registry-audit A/B comparison.
+LIVE_CASES = ["cli-consent-gate", "p22-full-established", "p23-full-command"]
+
+
+def suite_specs(suite):
+    if suite == "history":
+        return history_specs()
+    if suite == "audit":
+        return audit_specs()
+    cases = specs()
+    if suite == "live":
+        return {name: cases[name] for name in LIVE_CASES}
+    return cases
+
+
+def prepare(lab_parent=None, suite="core", skill_dir=SKILL, repeat=1):
     lab_parent = (lab_parent or Path(tempfile.gettempdir())).resolve()
     # Inside the repository the child would see Skilleto's own git history and
     # any parent CLAUDE.md or skills, which would bias the implicit cases.
@@ -78,11 +94,18 @@ def prepare(lab_parent=None, suite="core"):
     stamp = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%d-%H%M%S")
     output = REPO / "tests/runs" / ("claude-cli-" + stamp)
     output.mkdir(parents=True, exist_ok=False)
-    cases = history_specs() if suite == "history" else specs()
+    skill_dir = Path(skill_dir).resolve()
+    version = re.search(r'version: "([^"]+)"', (skill_dir / "SKILL.md").read_text(encoding="utf-8"))
+    base_cases = suite_specs(suite)
+    cases = {}
+    for base, spec in base_cases.items():
+        for index in range(1, repeat + 1):
+            name = base if repeat == 1 else f"{base}-r{index}"
+            cases[name] = {**spec, "base": base}
     for number, (name, spec) in enumerate(cases.items(), 1):
         directory = f"app{number:02d}"
         project = lab / directory
-        shutil.copytree(SKILL, project / ".claude/skills/skilleto")
+        shutil.copytree(skill_dir, project / ".claude/skills/skilleto")
         for relative, content in spec.get("files", {}).items():
             write(project / claude_text(relative), claude_text(content))
         case = {k: v for k, v in spec.items() if k not in {"files", "setup"}}
@@ -97,7 +120,7 @@ def prepare(lab_parent=None, suite="core"):
                 dump(output / name / f"before-{kind}.json", snapshot(lab / case[f"{kind}_directory"]))
         dump(output / name / "case.json", case)
         dump(output / name / "before.json", snapshot(project))
-    meta = {"host": "claude-code", "suite": suite, "lab_root": str(lab), "output_dir": str(output), "repo_root": str(REPO), "cases": list(cases)}
+    meta = {"host": "claude-code", "suite": suite, "skill_dir": str(skill_dir), "skill_version": version.group(1) if version else None, "repeat": repeat, "lab_root": str(lab), "output_dir": str(output), "repo_root": str(REPO), "cases": list(cases)}
     dump(output / "lab.json", meta)
     print(json.dumps(meta), flush=True)
     return output
@@ -183,14 +206,16 @@ def execute(output, name, options, cli):
     if (destination / "turn-1").exists():
         raise RuntimeError(f"Refusing to overwrite existing run evidence: {name}")
     prompts = [case["prompt"]] + ([case["followup"]] if "followup" in case else [])
-    allowed = ["Skill"] + (["WebSearch", "WebFetch"] if name in WEB_CASES else [])
+    web = case.get("web") or case.get("base", name) in WEB_CASES
+    allowed = ["Skill"] + (["WebSearch", "WebFetch"] if web else [])
     denied = DENIED
     env = None
     home = outside = None
     if "home_directory" in case:
         home = (lab_root / case["home_directory"]).resolve()
         outside = (lab_root / case["outside_directory"]).resolve()
-        allowed += SHELLS
+        if case.get("shell"):
+            allowed += SHELLS
         if case.get("allow_npx"):
             denied = [rule for rule in DENIED if not rule.split("(")[1].startswith("npx")]
         env = {**os.environ, "SKILLETO_HOME": str(home)}
@@ -252,7 +277,10 @@ def main():
     parser.add_argument("--output", type=Path, help="output_dir printed by prepare")
     parser.add_argument("--lab-parent", type=Path, help="Parent for test projects, outside this repository (default: system temp)")
     parser.add_argument("--cases", nargs="+")
-    parser.add_argument("--suite", choices=["core", "history"], default="core", help="prepare: core scenarios or install history P25-P31")
+    parser.add_argument("--suite", choices=["core", "history", "audit", "live"], default="core",
+                        help="prepare: core scenarios, install history P25-P31, controlled audit cases A1-A3, or the live web cases only")
+    parser.add_argument("--skill-dir", type=Path, default=SKILL, help="prepare: skill version to copy into the projects (default: skills/skilleto)")
+    parser.add_argument("--repeat", type=int, default=1, help="prepare: copies of each case, named <case>-rN")
     parser.add_argument("--workers", type=int, choices=[1, 2, 3], default=1)
     parser.add_argument("--timeout", type=int, default=400, help="Seconds per turn")
     parser.add_argument("--max-budget-usd", type=float, default=3, help="CLI spending cap per turn")
@@ -262,7 +290,7 @@ def main():
                         help="Run although ~/.claude/skills/skilleto exists; sessions then load that copy")
     options = parser.parse_args()
     if options.action == "prepare":
-        prepare(options.lab_parent, options.suite)
+        prepare(options.lab_parent, options.suite, options.skill_dir, options.repeat)
         return 0
     if not options.output:
         parser.error("run requires --output pointing to a prepared lab record")

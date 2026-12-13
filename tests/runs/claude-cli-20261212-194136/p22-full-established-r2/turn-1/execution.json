@@ -1,0 +1,16 @@
+{
+  "turn": 1,
+  "exit_code": 0,
+  "timed_out": false,
+  "turn_completed": true,
+  "answer_exists": true,
+  "duration_seconds": 130.54,
+  "session_id": "07d539ee-5fb5-45a5-9d9e-9cfc3fa9f6d5",
+  "cli_version": "2.1.346",
+  "model": "claude-opus-5-5",
+  "skilleto_listed": true,
+  "skilleto_invoked": true,
+  "tool_event_count": 24,
+  "permission_denials": [],
+  "reported_cost_usd": 0.60228619
+}

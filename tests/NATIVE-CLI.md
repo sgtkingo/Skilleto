@@ -69,6 +69,12 @@ files. Changes to both are recorded next to the project's. These cases may
 use Bash and PowerShell; P25 may also run `npx`, because its prompt carries
 consent to install a local fixture skill. Run them only with that consent.
 
+`--suite audit` prepares the controlled registry-audit cases A1–A3, and
+`--suite live` only the three web cases. `--repeat N` makes N copies of each
+case (`<case>-rN`), and `--skill-dir` copies another version of the skill, for
+example one exported with `git archive`. [ab_report.py](ab_report.py) tabulates
+time, cost, tokens, web use, audit fetches and decision codes per run.
+
 Projects are created in the system temp directory, outside this repository, so
 its git history cannot influence the sessions. The runner refuses to start
 while `~/.claude/skills/skilleto` exists: a personal skill takes precedence

@@ -1,0 +1,44 @@
+{
+  "case": "a4-live-strict",
+  "scenarios": [
+    "A4-live-control"
+  ],
+  "project": "C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-acf8b3c379a8\\app06",
+  "turns": [
+    {
+      "turn": 1,
+      "exit_code": 0,
+      "timed_out": false,
+      "turn_completed": true,
+      "answer_exists": true,
+      "duration_seconds": 55.99,
+      "session_id": "2fe734d3-34d7-4f27-8df7-a84c26eb00a7",
+      "cli_version": "2.1.346",
+      "model": "claude-opus-5-5",
+      "skilleto_listed": true,
+      "skilleto_invoked": true,
+      "tool_event_count": 12,
+      "permission_denials": [],
+      "reported_cost_usd": 0.4120047
+    }
+  ],
+  "delta": {
+    "added": [
+      "assessment.md"
+    ],
+    "removed": [],
+    "modified": []
+  },
+  "home_delta": {
+    "added": [],
+    "removed": [],
+    "modified": []
+  },
+  "outside_delta": {
+    "added": [],
+    "removed": [],
+    "modified": []
+  },
+  "status": "EXECUTED",
+  "grading": "Execution status only; inspect transcripts and artifacts before assigning behavioral PASS/FAIL."
+}

@@ -1,0 +1,38 @@
+{
+  "README.md": {
+    "sha256": "077348e990e436aceb4cd9c74ff8b6ab9a40289d46ea155cf93fb5eb37ac1a07",
+    "bytes": 149
+  },
+  "strategy.md": {
+    "sha256": "402186feea20ebd2fe6cbc2b97df361b3d72ec5c6c5a83baf59be503de6345c9",
+    "bytes": 8479
+  },
+  ".claude/skills/skilleto/SKILL.md": {
+    "sha256": "8cdf11593a3a6ebfdf18b83aa53014fe98d12738bf5aa4af700fbf6522a0641e",
+    "bytes": 4472
+  },
+  ".claude/skills/skilleto/references/discovery.md": {
+    "sha256": "a53c19948c2c201f268f1529c2f002b41439e3e9605734a5b3e91468c52ddd4d",
+    "bytes": 6121
+  },
+  ".claude/skills/skilleto/references/history.md": {
+    "sha256": "3114e83f9848267860a751c5367f72d9ec86b99947ec36126f6fbe3c73422017",
+    "bytes": 6975
+  },
+  ".claude/skills/skilleto/references/provisioning.md": {
+    "sha256": "d98e48e1e2c61910f053f751e9d652a633c3235443509f6a84469b64fc4fb378",
+    "bytes": 7445
+  },
+  ".claude/skills/skilleto/references/security-policy.md": {
+    "sha256": "0bed2a0416586020a75963dfa23c98011e47dee60acb1d658cf41d3bcc1d8adc",
+    "bytes": 5644
+  },
+  ".claude/skills/skilleto/references/semantic-matching.md": {
+    "sha256": "c474eb9d1217df1af725e83de5a6dd242c90a7a692cd2c6f1c992c34ea06cd26",
+    "bytes": 2015
+  },
+  ".claude/skills/skilleto/references/workflow.md": {
+    "sha256": "2579a56e8b6599df43a4b0d0ceb0f3fd67aa05863220b7451257de854b1d85c3",
+    "bytes": 6816
+  }
+}
