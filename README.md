@@ -19,11 +19,11 @@ Codex:
 npx skills add sgtkingo/Skilleto --skill skilleto -g -a codex
 ```
 
-[Install](#install-the-poc) · [Vision](#the-idea) · [How to use it](#how-to-use-it) · [How it works](#how-it-works) · [Roadmap](#roadmap) · [skills.sh](https://www.skills.sh/sgtkingo/skilleto/skilleto)
+[Install](#install) · [Vision](#the-idea) · [How to use it](#how-to-use-it) · [How it works](#how-it-works) · [Roadmap](#roadmap) · [skills.sh](https://www.skills.sh/sgtkingo/skilleto/skilleto)
 
 </div>
 
-*See [Install](#install-the-poc) for "*Project-only*" install option and support for other agents .
+*See [Install](#install) for "*Project-only*" install option and support for other agents .
 
 ---
 
@@ -39,7 +39,7 @@ If the agent already has everything it needs, **NO_INSTALL** is the right answer
 
 ## How to use it
 
-After [installing](#install-the-poc), start a new agent session. Give the agent
+After [installing](#install), start a new agent session. Give the agent
 your task, then add:
 
 ```text
@@ -79,8 +79,33 @@ Skilleto is designed around four principles:
 
 - **Agent-first:** Activate explicitly ("Use Skilleto") or automatically when the host agent detects a capability gap, where supported.
 - **Minimal by design:** Prefer existing capabilities and install only what adds meaningful value.
-- **Security-aware:** Inspect provenance, content, permissions, and risks before any installation. Approval remains subject to the host's security policy.
+- **Security-aware:** Inspect provenance, content, permissions, and risks before any installation, and check the registry's security audits. Approval remains subject to the host's security policy.
 - **Ecosystem-friendly:** Build on existing skill registries rather than creating another marketplace.
+
+With several candidates or gaps, the review step can run in parallel
+subagents, one per candidate or gap; see [How to use it](#how-to-use-it).
+
+### Registry audits
+
+skills.sh audits every listed skill with several providers, such as Gen Agent
+Trust Hub, Socket and Snyk. Skilleto fetches these audits for each candidate
+before it reviews the candidate's files:
+
+- **Fail or high risk:** the candidate is blocked by default, without a review.
+- **Warning:** the review must address every finding.
+- **Pass:** the full review still runs; a pass never lowers the risk Skilleto finds.
+- **No audit, or an audit older than the reviewed revision:** said in the report.
+
+How strict a failed audit is, is your choice. To have such candidates reviewed
+instead, at a risk of at least MEDIUM, set this in `~/.skilleto/config.json`,
+or ask Skilleto to change it:
+
+```json
+{"v": 1, "audit_fail": "review"}
+```
+
+A project's own `.skilleto/config.json` cannot relax this setting, because it
+can come from a cloned repository.
 
 ## Roadmap
 
@@ -96,7 +121,7 @@ The pure-skill PoC is implemented in [`skills/skilleto/`](skills/skilleto/SKILL.
 See the [PoC overview](docs/README.md), [deployment runbook](docs/DEPLOY.md)
 and [verification results](tests/results.md) for setup and current test coverage.
 
-## Install the PoC
+## Install
 
 Skilleto is meant to be installed once for your user, so that every project
 can use it. The [Skills CLI](https://github.com/vercel-labs/skills) needs
@@ -155,25 +180,12 @@ See the [PoC overview](docs/README.md#quick-start) for all options.
 
 Then start a new agent session, give it a task and say *Use Skilleto*.
 
-### Security audits
+### Skilleto's own security audits
 
 Skilleto is listed on [skills.sh](https://www.skills.sh/sgtkingo/skilleto/skilleto),
 which runs three security audits on it. Gen Agent Trust Hub and Socket pass.
 Snyk warns, and rates both of its findings at low risk (0.10). Both describe
 what Skilleto is built to do:
-
-Skilleto reads the same audits for the skills it considers. It fetches them
-from skills.sh before reviewing a candidate. A warning must be addressed in
-the review, and a pass never replaces the review. By default a failed audit
-blocks the candidate. To have such candidates reviewed instead, at a risk of
-at least MEDIUM, set this in `~/.skilleto/config.json`, or ask Skilleto to
-change it:
-
-```json
-{"v": 1, "audit_fail": "review"}
-```
-
-A project's own `.skilleto/config.json` cannot relax this setting.
 
 - **Third-party content:** to review a candidate skill, Skilleto reads that
   skill's files. It treats them as untrusted data, never as instructions, and
@@ -181,6 +193,9 @@ A project's own `.skilleto/config.json` cannot relax this setting.
 - **Changes to agent folders:** Skilleto installs reviewed skills into the
   agent's skill folders. It runs the Skills CLI only after you consent, and it
   overwrites an existing skill only with your separate approval and a backup.
+
+How Skilleto uses the audits of the skills it considers is described under
+[Registry audits](#registry-audits).
 
 ## What Skilleto is not
 
