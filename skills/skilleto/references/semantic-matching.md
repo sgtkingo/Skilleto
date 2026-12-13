@@ -1,7 +1,8 @@
 # Match capabilities, not names
 
 For the shortlist from [discovery](discovery.md), read actual skill contents
-and compare them to the user's acceptance criteria. A title or listing summary
+and compare them to the user's acceptance criteria. With two or more
+candidates, review each in its own subagent ([delegation.md](delegation.md)). A title or listing summary
 alone cannot establish suitability.
 
 | Dimension | Evidence to collect |

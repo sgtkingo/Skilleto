@@ -67,10 +67,10 @@ def main():
         meta = json.loads((run / "lab.json").read_text(encoding="utf-8"))
         rows = [measure(d) for d in sorted(run.iterdir()) if (d / "run.json").exists()]
         print(f"\n## {run.name}: Skilleto {meta.get('skill_version')}, suite {meta.get('suite')}, repeat {meta.get('repeat', 1)}\n")
-        print("| Case | Status | s | USD | Input tok | Output tok | WebFetch | WebSearch | Audit fetches | Decisions |")
-        print("| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |")
+        print("| Case | Status | s | USD | Input tok | Output tok | WebFetch | WebSearch | Audit fetches | Subagents | Decisions |")
+        print("| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |")
         for r in rows:
-            print(f"| {r['case']} | {r['status']} | {r['seconds']:.0f} | {r['cost']:.2f} | {r['input_tokens']:,} | {r['output_tokens']:,} | {r['web_fetch']} | {r['web_search']} | {r['audit_fetches']} | {', '.join(r['decisions']) or '-'} |")
+            print(f"| {r['case']} | {r['status']} | {r['seconds']:.0f} | {r['cost']:.2f} | {r['input_tokens']:,} | {r['output_tokens']:,} | {r['web_fetch']} | {r['web_search']} | {r['audit_fetches']} | {r['subagents']} | {', '.join(r['decisions']) or '-'} |")
         bases = sorted({r["base"] for r in rows})
         print("\n| Base case | n | s mean (min–max) | USD mean | Input tok mean | Output tok mean | Audit fetches mean |")
         print("| --- | ---: | --- | ---: | ---: | ---: | ---: |")

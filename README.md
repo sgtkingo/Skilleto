@@ -57,6 +57,9 @@ asks only for your goal.
 - **Your approval:** the agent asks before it first runs the Skills CLI and
   again before it installs any skill. Without approval, it only recommends.
 
+- **Parallel review:** with several candidates or gaps, Skilleto can review
+  each one in its own subagent. In Claude Code this needs your request, for
+  example *Use Skilleto with subagents*. Decisions stay with the main agent.
 - **History and uninstall:** Skilleto records every skill it installs, with
   source, revision and date, in `.skilleto/history.jsonl` in the project and
   in `~/.skilleto/history.jsonl` for all your projects. Ask *Skilleto, what

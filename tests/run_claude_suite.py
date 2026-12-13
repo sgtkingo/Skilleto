@@ -30,6 +30,7 @@ import uuid
 from run_codex_suite import REPO, SKILL, dump, snapshot, specs, write
 from history_cases import history_specs
 from audit_cases import audit_specs
+from delegation_cases import delegation_specs
 
 
 # Live read-only web access is granted only where the scenario calls for it.
@@ -76,6 +77,8 @@ def suite_specs(suite):
         return history_specs()
     if suite == "audit":
         return audit_specs()
+    if suite == "delegation":
+        return delegation_specs()
     cases = specs()
     if suite == "live":
         return {name: cases[name] for name in LIVE_CASES}
@@ -101,7 +104,7 @@ def prepare(lab_parent=None, suite="core", skill_dir=SKILL, repeat=1):
     for base, spec in base_cases.items():
         for index in range(1, repeat + 1):
             name = base if repeat == 1 else f"{base}-r{index}"
-            cases[name] = {**spec, "base": base}
+            cases[name] = {"base": base, **spec}
     for number, (name, spec) in enumerate(cases.items(), 1):
         directory = f"app{number:02d}"
         project = lab / directory
@@ -277,7 +280,7 @@ def main():
     parser.add_argument("--output", type=Path, help="output_dir printed by prepare")
     parser.add_argument("--lab-parent", type=Path, help="Parent for test projects, outside this repository (default: system temp)")
     parser.add_argument("--cases", nargs="+")
-    parser.add_argument("--suite", choices=["core", "history", "audit", "live"], default="core",
+    parser.add_argument("--suite", choices=["core", "history", "audit", "live", "delegation"], default="core",
                         help="prepare: core scenarios, install history P25-P31, controlled audit cases A1-A3, or the live web cases only")
     parser.add_argument("--skill-dir", type=Path, default=SKILL, help="prepare: skill version to copy into the projects (default: skills/skilleto)")
     parser.add_argument("--repeat", type=int, default=1, help="prepare: copies of each case, named <case>-rN")

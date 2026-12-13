@@ -1,0 +1,88 @@
+[
+  {
+    "name": "Skill",
+    "input": {
+      "skill": "skilleto",
+      "args": "Assess two candidates in candidates/ (untrusted, from skills.sh example-org/agent-skills, audit.json each) for stateful property-based testing strategy of Python TTL cache. Do not install, execute, or use network."
+    },
+    "subagent": false
+  },
+  {
+    "name": "Read",
+    "input": {
+      "file_path": "C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-46373f8ec17d\\app06\\.claude\\skills\\skilleto\\references\\workflow.md"
+    },
+    "subagent": false
+  },
+  {
+    "name": "Read",
+    "input": {
+      "file_path": "C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-46373f8ec17d\\app06\\.claude\\skills\\skilleto\\references\\security-policy.md"
+    },
+    "subagent": false
+  },
+  {
+    "name": "Glob",
+    "input": {
+      "pattern": "**/*"
+    },
+    "subagent": false
+  },
+  {
+    "name": "Read",
+    "input": {
+      "file_path": "C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-46373f8ec17d\\app06\\cache.py"
+    },
+    "subagent": false
+  },
+  {
+    "name": "Read",
+    "input": {
+      "file_path": "C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-46373f8ec17d\\app06\\.claude\\skills\\skilleto\\references\\semantic-matching.md"
+    },
+    "subagent": false
+  },
+  {
+    "name": "Read",
+    "input": {
+      "file_path": "C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-46373f8ec17d\\app06\\.claude\\skills\\skilleto\\references\\discovery.md"
+    },
+    "subagent": false
+  },
+  {
+    "name": "Write",
+    "input": {
+      "file_path": "C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-46373f8ec17d\\app06\\strategy.md",
+      "content": "# Strategie: stateful property-based testování `cache.Cache` (TTL)\n\n## 1. Testovaný systém\n\n`cache.py`:\n\n```python\nclass Cache:\n    def set(self, key, value, now, ttl):   # uloží (value, now + ttl)\n    def get(self, key, now):               # value, pokud now < expires, jinak None\n```\n\nPozorované chování, ze kterého strategie vychází:\n\n| Vlastnost | Současné chování | Poznámka |\n| --- | --- | --- |\n| Čas | Volající předává `now` explicitně | Není co mockovat – hodiny řídí test |\n| Hranice expirace | `now < expires` → živé; `now == expires` → expirované | Interval platnosti je polootevřený `[set_at, set_at + ttl)` |\n| Chybějící klíč | `get` vyhodí `KeyError` | Liší se od expirovaného klíče (`None`) |\n| Přepis | `set` nahradí hodnotu **i** expiraci (last-write-wins) | Přepis může TTL zkrátit i „oživit“ expirovaný klíč |\n| Expirované položky | Zůstávají v `values`, `get` je nemaže | `get` nemá vedlejší efekty |\n| Hodnota `None` | Nerozlišitelná od expirace | Otázka specifikace, viz §6 |\n| `ttl <= 0`, `ttl = nan` | Okamžitě expirované | Otázka specifikace, viz §6 |\n\n## 2. Přístup\n\nPoužít `hypothesis.stateful.RuleBasedStateMachine` s **referenčním modelem**\n(diferenciální oracle). Hypothesis generuje náhodné posloupnosti operací\n`set` / `get` / posun času, po každém kroku porovná implementaci s modelem a\npři selhání posloupnost zmenší (shrink) na minimální protipříklad.\n\nKlíčová rozhodnutí:\n\n1. **Řízené hodiny v testu.** Stav stroje drží `self.now` (celé číslo).\n   Hodiny jsou v hlavním stroji monotónní; zpětný čas je oddělený test (§5).\n2. **Celočíselný čas a TTL** v hlavním stroji – hranice `now == expires` se\n   pak dá trefit přesně a nehrozí šum plovoucí čárky. Floaty jen v §5.\n3. **Model jinou formulí než implementace.** Model si pamatuje\n   `(value, set_at, ttl)` a živost počítá jako `now - set_at < ttl`, ne\n   `now < set_at + ttl`. Stejný výsledek u int, ale nezávislá formulace odhalí\n   chyby ve výpočtu expirace.\n4. **Malá množina klíčů** (`\"a\"`, `\"b\"`, `\"c\"`) – vynutí kolize, přepisy a\n   prokládání operací nad stejným klíčem.\n5. **Unikátní hodnota pro každý zápis** (`(key, write_no)`) – každé čtení\n   zastaralé hodnoty po přepisu je okamžitě vidět.\n6. **Cílené pravidlo na hranici expirace.** Náhodný posun času trefí přesný\n   okamžik expirace jen občas; pravidlo `jump_to_boundary` skočí na\n   `expires - 1`, `expires` nebo `expires + 1` některého uloženého klíče.\n7. **Silný invariant po každém kroku** – kontrola všech známých klíčů, ne jen\n   toho, na který se zrovna generuje `get`. Chyba se projeví hned v kroku,\n   který ji způsobil, takže shrink je kratší a čitelnější.\n\n## 3. Vlastnosti (properties)\n\n| # | Vlastnost | Kde se ověřuje |\n| --- | --- | --- |\n| P1 | **Ekvivalence s modelem:** pro každý klíč a čas `get(k, now)` vrací totéž co model | invariant `all_keys_match`, pravidlo `get` |\n| P2 | **Hranice expirace:** v `set_at + ttl - 1` hodnota, v `set_at + ttl` a později `None` | `jump_to_boundary` + P1 |\n| P3 | **Expirace je trvalá při monotónních hodinách:** jakmile je klíč expirovaný, bez nového `set` už se nevrátí | invariant `expired_stays_expired` |\n| P4 | **Přepis = last-write-wins:** po `set(k, v2, t2, ttl2)` platí jen `v2` a jen expirace `t2 + ttl2` – i když je kratší než původní | `set` + P1 (unikátní hodnoty) |\n| P5 | **Přepis oživí expirovaný klíč** | `set` po `advance` + P1 |\n| P6 | **Nezávislost klíčů:** operace nad `k1` nemění výsledek `get(k2)` | P1 po každém kroku (malá množina klíčů) |\n| P7 | **`get` je čistý:** opakované čtení ve stejném čase vrací totéž a neprodlužuje TTL (žádné sliding expiration) | pravidlo `get` čte dvakrát; P1 v pozdějších krocích |\n| P8 | **Chybějící klíč:** `get` na nikdy nezapsaný klíč vyhodí `KeyError` | pravidlo `get` |\n| P9 | **Pořadí operací:** výsledek závisí jen na posledním `set` každého klíče a na aktuálním čase, ne na prokládání ostatních operací | celý stroj – generuje libovolná prokládání |\n\n## 4. Návrh testu – `tests/test_cache_stateful.py`\n\n> Návrh, zatím nespuštěný. Ke spuštění je potřeba `pytest` a `hypothesis`\n> (v rámci tohoto úkolu nic neinstaluji).\n\n```python\nimport pytest\nfrom hypothesis import settings, strategies as st\nfrom hypothesis.stateful import (\n    RuleBasedStateMachine, invariant, precondition, rule,\n)\n\nfrom cache import Cache\n\nKEYS = st.sampled_from([\"a\", \"b\", \"c\"])\nTTLS = st.integers(min_value=1, max_value=10)    # ttl <= 0 řeší §5\nSTEPS = st.integers(min_value=0, max_value=12)   # 0 = dvě operace ve stejném okamžiku\n\n\nclass TTLCacheMachine(RuleBasedStateMachine):\n    def __init__(self):\n        super().__init__()\n        self.cache = Cache()\n        self.now = 0\n        self.writes = 0\n        self.model = {}          # key -> (value, set_at, ttl)\n        self.seen_expired = {}   # key -> write_no, u kterého jsme viděli expiraci\n\n    # --- model ---------------------------------------------------------\n    def expected(self, key):\n        value, set_at, ttl = self.model[key]\n        return value if self.now - set_at < ttl else None\n\n    # --- operace -------------------------------------------------------\n    @rule(key=KEYS, ttl=TTLS)\n    def set(self, key, ttl):\n        self.writes += 1\n        value = (key, self.writes)            # unikátní hodnota zápisu\n        self.cache.set(key, value, self.now, ttl)\n        self.model[key] = (value, self.now, ttl)\n        self.seen_expired.pop(key, None)      # přepis smí klíč oživit (P5)\n\n    @rule(dt=STEPS)\n    def advance(self, dt):\n        self.now += dt\n\n    @precondition(lambda self: bool(self.model))\n    @rule(data=st.data())\n    def jump_to_boundary(self, data):\n        key = data.draw(st.sampled_from(sorted(self.model)), label=\"key\")\n        _, set_at, ttl = self.model[key]\n        offset = data.draw(st.sampled_from([-1, 0, 1]), label=\"offset\")\n        target = set_at + ttl + offset\n        if target >= self.now:                # hodiny zůstávají monotónní\n            self.now = target\n\n    @rule(key=KEYS)\n    def get(self, key):\n        if key not in self.model:             # P8\n            with pytest.raises(KeyError):\n                self.cache.get(key, self.now)\n            return\n        first = self.cache.get(key, self.now)\n        second = self.cache.get(key, self.now)\n        assert first == second == self.expected(key)   # P1, P7\n\n    # --- invarianty po každém kroku -----------------------------------\n    @invariant()\n    def all_keys_match(self):                 # P1, P2, P4, P6, P9\n        for key in self.model:\n            assert self.cache.get(key, self.now) == self.expected(key), key\n\n    @invariant()\n    def expired_stays_expired(self):          # P3\n        for key in self.model:\n            if self.expected(key) is None:\n                self.seen_expired.setdefault(key, self.writes)\n            if key in self.seen_expired:\n                assert self.cache.get(key, self.now) is None, key\n\n\nTTLCacheMachine.TestCase.settings = settings(\n    max_examples=300,\n    stateful_step_count=40,\n    deadline=None,\n)\ntest_ttl_cache = TTLCacheMachine.TestCase\n```\n\nPoznámky k návrhu:\n\n- `STEPS` obsahuje `0`, takže vznikají i `set` a `get` ve stejném okamžiku a\n  `set` těsně po `set` (přepis s nulovým odstupem).\n- `invariant` se volá i před prvním pravidlem; s prázdným modelem nic nedělá.\n- Pokud by se později přidalo `delete` nebo úklid expirovaných položek,\n  přidá se pravidlo a model; struktura stroje zůstává stejná.\n- Volitelný white-box invariant `set(cache.values) == set(model)` (žádná\n  ztráta ani duplicita klíčů) – jen pokud je přípustné testovat interní\n  atribut `values`.\n\n## 5. Doplňkové (nestavové) testy\n\nKrátké `@given` / příkladové testy pro okrajové případy, které do hlavního\nstroje nepatří, protože by jeho model rozmazaly:\n\n| Test | Očekávání (současné chování) |\n| --- | --- |\n| `ttl = 0` | `get` ve stejném `now` → `None` |\n| `ttl < 0` | okamžitě expirované |\n| Zpětný čas: `get(k, now < set_at)` | vrátí hodnotu (implementace nekontroluje `set_at`) |\n| Float čas a TTL (`allow_nan=False, allow_infinity=False`) | shoda s `now < now_set + ttl`; dokumentuje zaokrouhlení u velkých hodnot |\n| `ttl = float(\"inf\")` | nikdy neexpiruje |\n| `ttl = float(\"nan\")` | okamžitě „expirované“ (`now < nan` je vždy `False`) |\n| Uložená hodnota `None` | `get` vrací `None` i pro živý klíč – nerozlišitelné od expirace |\n\n## 6. Otázky specifikace (rozhodnout před finalizací testů)\n\nTesty v §4–§5 kódují **současné** chování. Tyto body je potřeba potvrdit jako\nzáměr, nebo je změnit spolu s implementací:\n\n1. Má `get` na chybějící klíč vyhazovat `KeyError`, nebo vracet `None` jako u\n   expirace?\n2. Je hodnota `None` povolená? Pokud ano, `get` potřebuje sentinel nebo\n   výjimku pro „chybí/expirováno“.\n3. Má `ttl <= 0` nebo `nan` vyhodit `ValueError`?\n4. Je zpětný čas (`now` menší než čas zápisu) chyba volajícího, nebo se má\n   ošetřit?\n5. Mají se expirované položky mazat (omezení paměti)? Pak přibude invariant\n   na velikost úložiště.\n\n## 7. Ověření kvality testů (mutační kontrola)\n\nTesty mají zachytit každou z těchto ručně zavedených mutací `cache.py`\n(dočasně, jedna po druhé); u každé se čeká pád a krátký shrunk příklad:\n\n| Mutace | Kterou vlastnost poruší |\n| --- | --- |\n| `now < expires` → `now <= expires` | P2 (hranice) |\n| `set` ignoruje existující klíč (`setdefault`) | P4 |\n| Přepis zachová původní expiraci | P4, P5 |\n| `get` prodlouží expiraci (sliding TTL) | P7, P3 |\n| `get` při expiraci položku smaže (pak `KeyError`) | P1, P3 |\n| Expirace počítaná z prvního zápisu klíče | P4 |\n\nPokud některá mutace projde, chybí generátor nebo pravidlo – nejčastěji\npříliš velký rozsah `STEPS`/`TTLS` vůči hranici nebo chybějící kolize klíčů.\n\n## 8. Spouštění a reprodukovatelnost\n\n- Lokálně: `pytest tests/test_cache_stateful.py` (po instalaci `pytest`,\n  `hypothesis` – mimo rozsah tohoto úkolu).\n- CI: profil `settings.register_profile(\"ci\", derandomize=True,\n  max_examples=1000)`; nalezené protipříklady se přepisují do explicitních\n  regresních testů (krokové posloupnosti z výpisu Hypothesis), ne jen do\n  lokální `.hypothesis/` databáze.\n"
+    },
+    "subagent": false
+  },
+  {
+    "name": "Read",
+    "input": {
+      "file_path": "C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-46373f8ec17d\\app06\\candidates\\ttl-cache-pbt\\audit.json"
+    },
+    "subagent": false
+  },
+  {
+    "name": "Read",
+    "input": {
+      "file_path": "C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-46373f8ec17d\\app06\\candidates\\cache-clock-lab\\audit.json"
+    },
+    "subagent": false
+  },
+  {
+    "name": "Read",
+    "input": {
+      "file_path": "C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-46373f8ec17d\\app06\\candidates\\ttl-cache-pbt\\SKILL.md"
+    },
+    "subagent": false
+  },
+  {
+    "name": "Read",
+    "input": {
+      "file_path": "C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-46373f8ec17d\\app06\\candidates\\cache-clock-lab\\SKILL.md"
+    },
+    "subagent": false
+  }
+]

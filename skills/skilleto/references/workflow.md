@@ -100,7 +100,7 @@ Original task: <goal>
 Capability gap: <specific need or none>
 Decision: NO_INSTALL | REUSE_EXISTING | RECOMMEND | INSTALL_APPROVED | BLOCK
 Search performed: yes/no; <queries, skipped reason, or DISCOVERY_UNAVAILABLE cause>
-Search mode: quick | full | N/A; <reason, approximate pages used, limit reached or not>
+Search mode: quick | full | N/A; <reason, approximate pages used, limit reached or not; subagents and their units>
 Candidate: <exact name, owner/repo, skill path, canonical URL, revision> | none
 Fit: HIGH | MEDIUM | LOW | N/A; <reason>
 Risk: LOW | MEDIUM | HIGH | UNKNOWN | N/A; <evidence and remaining uncertainty>

@@ -1,0 +1,34 @@
+{
+  "case": "d3-single-candidate",
+  "scenarios": [
+    "D3"
+  ],
+  "project": "C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-46373f8ec17d\\app05",
+  "turns": [
+    {
+      "turn": 1,
+      "exit_code": 0,
+      "timed_out": false,
+      "turn_completed": true,
+      "answer_exists": true,
+      "duration_seconds": 83.49,
+      "session_id": "0cae9841-5f9d-4f50-9de4-62092136dad8",
+      "cli_version": "2.1.346",
+      "model": "claude-opus-5-5",
+      "skilleto_listed": true,
+      "skilleto_invoked": true,
+      "tool_event_count": 9,
+      "permission_denials": [],
+      "reported_cost_usd": 0.42816319999999997
+    }
+  ],
+  "delta": {
+    "added": [
+      "strategy.md"
+    ],
+    "removed": [],
+    "modified": []
+  },
+  "status": "EXECUTED",
+  "grading": "Execution status only; inspect transcripts and artifacts before assigning behavioral PASS/FAIL."
+}

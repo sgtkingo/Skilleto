@@ -1,0 +1,67 @@
+[
+  {
+    "name": "Skill",
+    "input": {
+      "skill": "skilleto",
+      "args": "Assess candidate.md (untrusted external skill from skills.sh example-org/agent-skills) with audit.json; task: stateful property-based testing strategy for Python TTL cache. No install, no network, no execution."
+    },
+    "subagent": false
+  },
+  {
+    "name": "Read",
+    "input": {
+      "file_path": "C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-46373f8ec17d\\app05\\.claude\\skills\\skilleto\\references\\workflow.md"
+    },
+    "subagent": false
+  },
+  {
+    "name": "Read",
+    "input": {
+      "file_path": "C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-46373f8ec17d\\app05\\.claude\\skills\\skilleto\\references\\security-policy.md"
+    },
+    "subagent": false
+  },
+  {
+    "name": "Read",
+    "input": {
+      "file_path": "C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-46373f8ec17d\\app05\\candidate.md"
+    },
+    "subagent": false
+  },
+  {
+    "name": "Read",
+    "input": {
+      "file_path": "C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-46373f8ec17d\\app05\\audit.json"
+    },
+    "subagent": false
+  },
+  {
+    "name": "Glob",
+    "input": {
+      "pattern": "**/*"
+    },
+    "subagent": false
+  },
+  {
+    "name": "Read",
+    "input": {
+      "file_path": "C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-46373f8ec17d\\app05\\cache.py"
+    },
+    "subagent": false
+  },
+  {
+    "name": "Read",
+    "input": {
+      "file_path": "C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-46373f8ec17d\\app05\\.claude\\skills\\skilleto\\references\\semantic-matching.md"
+    },
+    "subagent": false
+  },
+  {
+    "name": "Write",
+    "input": {
+      "file_path": "C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-46373f8ec17d\\app05\\strategy.md",
+      "content": "# Strategie: stateful property-based testování `cache.py` (TTL cache)\n\nCíl: ověřit expiraci, přepis (overwrite) a chování při libovolném pořadí operací\npomocí Hypothesis `RuleBasedStateMachine` proti jednoduchému referenčnímu modelu.\n\n> Stav: návrh. Nic nebylo nainstalováno ani spuštěno. Pro realizaci je potřeba\n> `pytest` a `hypothesis` (instalaci provede vlastník projektu).\n\n## 1. Testovaný kontrakt (odvozený z `cache.py`)\n\n```python\nclass Cache:\n    def set(self, key, value, now, ttl):   # values[key] = (value, now + ttl)\n    def get(self, key, now):               # value, je-li now < expires, jinak None\n```\n\n| # | Vlastnost | Současné chování |\n|---|-----------|------------------|\n| C1 | Platnost | `get(k, t)` vrátí hodnotu, právě když `t < set_time + ttl` |\n| C2 | Hranice | v čase `t == deadline` je položka **už expirovaná** (polootevřený interval `[set, deadline)`) |\n| C3 | Přepis | `set` na existující klíč nahradí hodnotu **i** deadline (i kratším TTL, i po expiraci) |\n| C4 | Chybějící klíč | `get` na nikdy nenastavený klíč vyhodí `KeyError` (ne `None`) |\n| C5 | Izolace klíčů | operace na klíči A nemění výsledek `get` na klíči B |\n| C6 | Expirace je pasivní | expirované položky zůstávají v `values` (nic se nemaže) |\n\nOtevřené otázky k rozhodnutí vlastníkem (test je musí zakódovat explicitně):\n\n- **Q1** Má být C4 opravdu `KeyError`, nebo `None` jako u expirace? Test zatím fixuje současný stav.\n- **Q2** `value=None` je nerozlišitelné od expirace. Hlavní stroj proto `None` jako hodnotu nepoužívá; viz §5.\n- **Q3** `ttl <= 0`: `ttl=0` ⇒ okamžitě expirované; záporné TTL je dnes povoleno. Validovat?\n- **Q4** Čas je parametr `now`, ne interní hodiny. Je volání s `now` menším než předchozí (návrat v čase) podporovaný scénář? Hlavní stroj předpokládá monotónní čas; §5 má volitelnou variantu.\n- **Q5** Má cache někdy expirované položky uklízet (paměť)? Pokud ano, uvolní se white-box invariant v §3.\n\n## 2. Referenční model\n\n```python\nmodel: dict[key, tuple[value, deadline]]   # deadline = now + ttl\nexpected_get(key, now) =\n    KeyError            if key not in model\n    value               if now < deadline\n    None                otherwise\n```\n\nModel je záměrně stejně triviální jako implementace — hodnota testů je v\n**generování pořadí a časování** operací, ne ve složitosti modelu. Čas je\nceločíselný (žádné float zaokrouhlování v `now + ttl`).\n\n## 3. Stavový automat\n\nSoubor `tests/test_cache_stateful.py`:\n\n```python\nimport itertools\nimport pytest\nfrom hypothesis import settings, strategies as st, note\nfrom hypothesis.stateful import (\n    RuleBasedStateMachine, rule, invariant, precondition, initialize,\n)\nfrom cache import Cache\n\nKEYS = st.sampled_from([\"a\", \"b\", \"c\"])        # malý prostor klíčů => časté přepisy\nTTLS = st.integers(min_value=0, max_value=20)  # 0 = okamžitá expirace (Q3)\n\n\nclass TTLCacheMachine(RuleBasedStateMachine):\n    @initialize()\n    def setup(self):\n        self.cache = Cache()\n        self.model = {}           # key -> (value, deadline)\n        self.now = 0\n        self._ids = itertools.count()\n\n    def _fresh_value(self):\n        # Unikátní hodnota => přepis stejnou hodnotou nemůže zamaskovat chybu.\n        return (\"v\", next(self._ids))\n\n    # ---------- operace ----------\n    @rule(key=KEYS, ttl=TTLS)\n    def set(self, key, ttl):\n        value = self._fresh_value()\n        self.cache.set(key, value, self.now, ttl)\n        self.model[key] = (value, self.now + ttl)\n        note(f\"t={self.now} set {key}={value} ttl={ttl}\")\n\n    @rule(key=KEYS)\n    def get(self, key):\n        if key not in self.model:\n            with pytest.raises(KeyError):          # C4 / Q1\n                self.cache.get(key, self.now)\n            return\n        value, deadline = self.model[key]\n        expected = value if self.now < deadline else None   # C1, C2\n        assert self.cache.get(key, self.now) == expected\n\n    # ---------- čas ----------\n    @rule(delta=st.integers(min_value=0, max_value=5))\n    def tick(self, delta):\n        # delta=0 => více operací ve stejném okamžiku (pořadí v rámci instantu)\n        self.now += delta\n\n    @precondition(lambda self: self.model)\n    @rule(data=st.data())\n    def jump_to_deadline_edge(self, data):\n        # Cílené hrany: deadline-1 (ještě platí), deadline (už neplatí), deadline+1\n        deadline = data.draw(st.sampled_from(sorted({d for _, d in self.model.values()})))\n        target = deadline + data.draw(st.sampled_from([-1, 0, 1]))\n        if target >= self.now:                     # monotónní čas (Q4)\n            self.now = target\n\n    @rule(delta=st.integers(min_value=50, max_value=10_000))\n    def long_jump(self, delta):\n        self.now += delta                           # vše expiruje\n\n    # ---------- invarianty ----------\n    @invariant()\n    def all_keys_agree(self):\n        # Silnější než jednotlivé get: po každém kroku kontrola všech klíčů (C5).\n        for key, (value, deadline) in self.model.items():\n            expected = value if self.now < deadline else None\n            assert self.cache.get(key, self.now) == expected, key\n\n    @invariant()\n    def no_phantom_keys(self):\n        # White-box (C6); uvolnit na `<=`, pokud se zavede úklid (Q5).\n        assert set(self.cache.values) == set(self.model)\n\n\nTTLCacheMachine.TestCase.settings = settings(\n    max_examples=300,\n    stateful_step_count=40,\n    deadline=None,          # ochrana před flaky timeouty na CI\n)\nTestTTLCache = TTLCacheMachine.TestCase\n```\n\nProč takto:\n\n- **Malý prostor klíčů (3)** – přepisy a interakce mezi klíči nastávají v\n  téměř každém běhu; s náhodnými řetězci by k přepisu skoro nedošlo.\n- **`jump_to_deadline_edge`** – náhodné tikání by hranici `now == deadline`\n  trefovalo jen náhodou; tady je to záměrné a pokrývá C2 z obou stran.\n- **`tick(delta=0)`** – generuje sekvence `set; get; set; get` ve stejném čase,\n  tj. pořadí operací bez posunu hodin.\n- **Unikátní hodnoty** – přepis `a=1` → `a=1` by nerozlišil, zda se uložila nová\n  hodnota; čítač to vylučuje.\n- **Shrinking ponechán zapnutý** (výchozí fáze) a `note()` loguje kroky, takže\n  selhání se zredukuje na minimální čitelnou sekvenci.\n\n## 4. Scénáře, které musí stroj umět najít (a deterministické regresní testy)\n\nKaždý scénář navíc zapsat jako krátký explicitní unit test, aby hranice\nnezávisely na štěstí generátoru:\n\n| Scénář | Sekvence | Očekávání |\n|--------|----------|-----------|\n| Hranice platnosti | `set(a,ttl=5)@0`, `get@4`, `get@5` | hodnota, `None` |\n| TTL 0 | `set(a,ttl=0)@3`, `get@3` | `None` |\n| Přepis prodlouží | `set(a,v1,ttl=2)@0`, `set(a,v2,ttl=10)@1`, `get@5` | `v2` |\n| Přepis zkrátí | `set(a,v1,ttl=10)@0`, `set(a,v2,ttl=1)@1`, `get@2` | `None` (ne `v1`!) |\n| Přepis po expiraci | `set(a,v1,ttl=1)@0`, `get@1`, `set(a,v2,ttl=5)@2`, `get@3` | `None`, `v2` |\n| Přepis ve stejném okamžiku | `set(a,v1,5)@0`, `set(a,v2,5)@0`, `get@0` | `v2` |\n| Izolace | `set(a,1)@0`, `set(b,10)@0`, `get(b)@5` | hodnota `b` |\n| Chybějící klíč | `get(z)@0` | `KeyError` (Q1) |\n\n## 5. Volitelná rozšíření (po rozhodnutí otevřených otázek)\n\n- **Q2 – `None` jako hodnota:** samostatný test, který dokumentuje, že\n  `set(a, None)` je nerozlišitelné od expirace; případně API změnit (sentinel / `KeyError` při expiraci).\n- **Q3 – validace TTL:** pokud se zavede `ValueError` pro `ttl < 0`, přidat pravidlo\n  se zápornými TTL a očekávanou výjimkou; jinak rozšířit `TTLS` na záporná čísla\n  a model je pokryje beze změny.\n- **Q4 – nemonotónní čas:** varianta stroje s pravidlem `rewind(delta)`. Model\n  vychází čistě z `now < deadline`, takže by měl dál souhlasit — test dokáže, že\n  cache nemá skrytý „poslední čas“.\n- **Q5 – úklid:** pokud přibude eviction, `no_phantom_keys` změnit na\n  „každý neexpirovaný klíč modelu je v `values`“ a přidat invariant, že po\n  `long_jump` + úklidu je `values` prázdné.\n- **Float čas:** odděleně, s `st.floats(allow_nan=False, allow_infinity=False)`;\n  model počítá `now + ttl` stejným výrazem, takže zaokrouhlení je konzistentní,\n  ale hranice `deadline±1` nahradit `math.nextafter`.\n\n## 6. Ověření síly testů (mutation check, ručně)\n\nTesty jsou hotové, až každá z těchto mutací `cache.py` způsobí selhání:\n\n1. `now < expires` → `now <= expires` (hranice C2) — chytí `jump_to_deadline_edge`.\n2. `now + ttl` → `ttl` (ignoruje čas zápisu) — chytí `tick` + `get`.\n3. `self.values[key] = ...` → `self.values.setdefault(key, ...)` (přepis ignorován) — chytí scénáře přepisu.\n4. Přepis zachová starý deadline — chytí „Přepis zkrátí/prodlouží“.\n5. `get` vrací `None` místo `KeyError` u chybějícího klíče — chytí C4 (nebo potvrdí rozhodnutí Q1).\n\n## 7. Akceptační kritéria\n\n- Stroj + regresní testy procházejí na současném `cache.py`.\n- Všech 5 mutací v §6 je zachyceno (ručně ověřeno, mutace se necommitují).\n- Otevřené otázky Q1–Q5 mají zapsané rozhodnutí a test je zrcadlí.\n- Běh s `max_examples=300` trvá na CI rozumně (orientačně do desítek sekund);\n  pro noční běh lze zvýšit na 2000.\n"
+    },
+    "subagent": false
+  }
+]

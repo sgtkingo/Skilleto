@@ -43,7 +43,8 @@ Apply the limits of the mode chosen in [workflow.md](workflow.md):
 | Pages fetched for the whole task | about 15 | about 40 |
 
 A page is any listing, repository view or source file fetched online. Count
-fetches made by subagents too, and give each subagent its share of the limit.
+fetches made by subagents too, and give each subagent its share of the limit
+([delegation.md](delegation.md)).
 Before reading any candidate's contents, spend one page on the source
 repository's current file tree at its newest revision:
 

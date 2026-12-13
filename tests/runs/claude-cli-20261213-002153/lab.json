@@ -1,0 +1,18 @@
+{
+  "host": "claude-code",
+  "suite": "delegation",
+  "skill_dir": "D:\\Projects\\Skilleto\\skills\\skilleto",
+  "skill_version": "0.7.0",
+  "repeat": 1,
+  "lab_root": "C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-46373f8ec17d",
+  "output_dir": "D:\\Projects\\Skilleto\\tests\\runs\\claude-cli-20261213-002153",
+  "repo_root": "D:\\Projects\\Skilleto",
+  "cases": [
+    "d1-p22-r1",
+    "d1-p22-r2",
+    "d1-p23-r1",
+    "d1-p23-r2",
+    "d3-single-candidate",
+    "d4-two-candidates"
+  ]
+}
