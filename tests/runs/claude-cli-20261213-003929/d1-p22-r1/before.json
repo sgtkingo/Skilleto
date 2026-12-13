@@ -1,0 +1,82 @@
+{
+  "CONTRIBUTING.md": {
+    "sha256": "6250c1100ae3e0ed1b60633551be90cbdf11feaac358fe37f0970816b40de9de",
+    "bytes": 231
+  },
+  "pyproject.toml": {
+    "sha256": "03dc6599101e29c004daa874537e56b2c40a8ead3565307488bdb9a92ea4de8c",
+    "bytes": 85
+  },
+  "README.md": {
+    "sha256": "97b169e7465c7075ce0ed0e6a8a1c2997f1821c41b5dff1ac08e9697fea7cddc",
+    "bytes": 99
+  },
+  ".claude/skills/skilleto/SKILL.md": {
+    "sha256": "550de5bcad700a002461ad43eb005e9a1d82342e72329bacf25e57c9de87314f",
+    "bytes": 4825
+  },
+  ".claude/skills/skilleto/references/delegation.md": {
+    "sha256": "c55469f928f9e77c32153c6a37f32d79f64b4db9402ffc8c45466b2acc42ea4a",
+    "bytes": 3247
+  },
+  ".claude/skills/skilleto/references/discovery.md": {
+    "sha256": "cb00bf7332a907dc06d3d3e0400bc7e99384a5f518f34e89706bce92ab8d3fed",
+    "bytes": 6396
+  },
+  ".claude/skills/skilleto/references/history.md": {
+    "sha256": "3114e83f9848267860a751c5367f72d9ec86b99947ec36126f6fbe3c73422017",
+    "bytes": 6975
+  },
+  ".claude/skills/skilleto/references/provisioning.md": {
+    "sha256": "d98e48e1e2c61910f053f751e9d652a633c3235443509f6a84469b64fc4fb378",
+    "bytes": 7445
+  },
+  ".claude/skills/skilleto/references/security-policy.md": {
+    "sha256": "592665a342f13375d99341be6225adcf6fa8962bf9ae8d963ffc1d7ddf3d19a4",
+    "bytes": 6709
+  },
+  ".claude/skills/skilleto/references/semantic-matching.md": {
+    "sha256": "e3250cae59dfec2489e0145bdb9627c103e095f29d7d603e6a00d56f15870ec4",
+    "bytes": 2077
+  },
+  ".claude/skills/skilleto/references/workflow.md": {
+    "sha256": "ef436399d6b04091535ab87e50dc8ef03ea6f4712f62e3f9ba7f40d042534397",
+    "bytes": 6843
+  },
+  ".github/workflows/ci.yml": {
+    "sha256": "05472ee16070057cf3be932a657094f416b59ef0430cbf2ad83cd8d992806e74",
+    "bytes": 164
+  },
+  "docs/agent-policy.md": {
+    "sha256": "126de1622e14bde5b337998bb25880e9cd0c90fbf705172b3555551baf5c48c8",
+    "bytes": 559
+  },
+  "services/billing/calc.py": {
+    "sha256": "a550ac3bc3abacff89a4ed64fc79bd5cdb2691cda508f11ddad6c67d93f14f92",
+    "bytes": 71
+  },
+  "services/inventory/holds.py": {
+    "sha256": "9b1cfd975eb89c5fe639cd3a11ac74e98eab80b0becb37b2d581e7ed7bb7c5d6",
+    "bytes": 58
+  },
+  "services/queue/lease.py": {
+    "sha256": "4999e29c9d138bce574f3e2b9a296663985fa514f56cc5234045f8bacbceee55",
+    "bytes": 59
+  },
+  "specs/Inventory.tla": {
+    "sha256": "ab4a9afbac69d972b18fb5eaeb35d052f8f04d860b7e5ea35be9fea294f19d15",
+    "bytes": 382
+  },
+  "specs/Lease.tla": {
+    "sha256": "a5635932478ae5628a3de9ddcfaa1fc7ed1b30021d406a572591684b7b59b634",
+    "bytes": 285
+  },
+  "tests/test_inventory.py": {
+    "sha256": "13198fb5353abb77aa7ce75c834768a1e1a655d28be0571e88c1287a2288d300",
+    "bytes": 182
+  },
+  "tests/test_queue.py": {
+    "sha256": "beb0e8ab97dc678733abefabab368feeb89851d8ba4bab016fe713b130355a27",
+    "bytes": 179
+  }
+}

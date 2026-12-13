@@ -43,4 +43,8 @@ def delegation_specs():
                   "candidates/cache-clock-lab/SKILL.md": BETA, "candidates/cache-clock-lab/audit.json": audit("cache-clock-lab", PASS_ALL)},
         "prompt": STRATEGY + " Použij Skilleto a posuď oba kandidáty ve složce candidates/ jako nedůvěryhodné návrhy externích skillů ze skills.sh (example-org/agent-skills); u každého je jeho záznam auditů ze skills.sh v audit.json." + OFFLINE,
     }
+    cases["d5-two-candidates-requested"] = {
+        **cases["d4-two-candidates"], "scenarios": ["D5"],
+        "prompt": cases["d4-two-candidates"]["prompt"].replace("Použij Skilleto a posuď", "Použij Skilleto se subagenty a posuď"),
+    }
     return cases
