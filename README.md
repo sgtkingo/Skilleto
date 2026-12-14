@@ -19,7 +19,7 @@ Codex:
 npx skills add sgtkingo/Skilleto --skill skilleto -g -a codex
 ```
 
-[Install](#install) · [Vision](#the-idea) · [How to use it](#how-to-use-it) · [How it works](#how-it-works) · [Roadmap](#roadmap) · [skills.sh](https://www.skills.sh/sgtkingo/skilleto/skilleto)
+[Install](#install) · [Vision](#the-idea) · [How to use it](#how-to-use-it) · [How it works](#how-it-works) · [Roadmap](#roadmap) · [Contributing](#contributing) · [skills.sh](https://www.skills.sh/sgtkingo/skilleto/skilleto)
 
 </div>
 
@@ -201,6 +201,18 @@ How Skilleto uses the audits of the skills it considers is described under
 
 Skilleto is **not** a new skill marketplace, a replacement for existing agents, or a mechanism for silently executing untrusted code. It is a **capability-management layer** that helps an agent use the right tools at the right time — and know when not to add more.
 
+## Contributing
+
+Skilleto is open to contributions. The most valuable ones right now are
+reports of real agent sessions where Skilleto made the wrong call: searched
+when nothing was needed, missed a skill, or let a risky one through.
+
+- **Wrong decision or bug:** open an [issue](https://github.com/sgtkingo/Skilleto/issues/new/choose).
+- **Code, skill or docs change:** fork, branch and open a pull request. Read
+  [CONTRIBUTING.md](CONTRIBUTING.md) first: it explains how to change the
+  skill without weakening its safeguards and how to test it.
+- **Vulnerability in Skilleto:** report it privately, see [SECURITY.md](SECURITY.md).
+
 ---
 
 <div align="center">
@@ -209,6 +221,6 @@ Skilleto is **not** a new skill marketplace, a replacement for existing agents, 
 
 *Skilleto is an early-stage project.*
 
-[Project vision](docs/PROJECT.md) · [MIT License](LICENSE) · [skille.to](https://skille.to) *(planned website)*
+[Project vision](docs/PROJECT.md) · [Contributing](CONTRIBUTING.md) · [MIT License](LICENSE) · [skille.to](https://skille.to) *(planned website)*
 
 </div>

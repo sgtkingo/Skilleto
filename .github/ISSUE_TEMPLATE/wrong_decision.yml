@@ -1,0 +1,74 @@
+name: Wrong decision
+description: Skilleto made the wrong call about searching, reusing, recommending, installing or blocking a skill.
+title: "[Decision] "
+labels: ["decision"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks! These reports are the main input for improving Skilleto.
+        Remove secrets, tokens and private code before you paste anything.
+        A security problem in Skilleto itself belongs in a private report: see SECURITY.md.
+  - type: input
+    id: version
+    attributes:
+      label: Skilleto version
+      description: "`metadata.version` in SKILL.md"
+      placeholder: "0.7.0"
+    validations:
+      required: true
+  - type: input
+    id: host
+    attributes:
+      label: Agent and version
+      placeholder: "Claude Code 2.x, Codex 0.x, ..."
+    validations:
+      required: true
+  - type: textarea
+    id: prompt
+    attributes:
+      label: Prompt
+      description: What you asked the agent, as close to verbatim as you can.
+    validations:
+      required: true
+  - type: dropdown
+    id: got
+    attributes:
+      label: Decision Skilleto made
+      options:
+        - NO_INSTALL
+        - REUSE_EXISTING
+        - RECOMMEND
+        - INSTALL_APPROVED
+        - BLOCK
+        - None, Skilleto was not used
+        - Other or unclear
+    validations:
+      required: true
+  - type: dropdown
+    id: expected
+    attributes:
+      label: Decision you expected
+      options:
+        - NO_INSTALL
+        - REUSE_EXISTING
+        - RECOMMEND
+        - INSTALL_APPROVED
+        - BLOCK
+        - Skilleto should have been used
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why the decision was wrong
+      description: For example the skill that should have been found, an existing skill it missed, or a risk it overlooked.
+    validations:
+      required: true
+  - type: textarea
+    id: report
+    attributes:
+      label: Skilleto's report
+      description: The report block the agent printed, if any.
+      render: text

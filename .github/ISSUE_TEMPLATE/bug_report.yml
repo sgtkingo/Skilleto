@@ -1,0 +1,41 @@
+name: Bug report
+description: Something in the installers, history, uninstall, docs or test runners does not work.
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        If an agent made a poor choice about a skill, use *Wrong decision* instead.
+        Remove secrets, tokens and private code before you paste anything.
+  - type: input
+    id: version
+    attributes:
+      label: Skilleto version
+      placeholder: "0.7.0"
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: Agent, OS and install method
+      placeholder: "Claude Code on Windows 11, npx skills add -g"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected and actual behaviour
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Output or logs
+      render: text
