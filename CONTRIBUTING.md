@@ -94,5 +94,5 @@ By contributing, you agree that your contribution is licensed under the
 
 ## Conduct
 
-Be kind and assume good intent. Critique ideas, not people. Harassment or
-personal attacks lead to removal from the project's spaces.
+Everyone taking part in Skilleto's issues, discussions and pull requests
+follows the [Code of Conduct](CODE_OF_CONDUCT.md).
