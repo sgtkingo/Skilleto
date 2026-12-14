@@ -47,6 +47,8 @@ behaviour. When you change it:
   first.
 - **Bump the version** in `metadata.version` of `SKILL.md`: minor for a change
   in behaviour, patch for wording that should not change behaviour.
+  The maintainer tags each released version as `vX.Y.Z`; the README badge
+  shows the latest tag.
 - **Add or update a scenario** in [tests/scenarios.md](tests/scenarios.md) that
   shows the new behaviour, with the expected decision code.
 

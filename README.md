@@ -6,6 +6,9 @@
 
 **An autonomous skill orchestrator for AI agents.**
 
+[![Version](https://img.shields.io/github/v/tag/sgtkingo/Skilleto?sort=semver&label=version)](https://github.com/sgtkingo/Skilleto/tags)
+[![License: MIT](https://img.shields.io/github/license/sgtkingo/Skilleto)](LICENSE)
+
 Skilleto helps agents recognize when they need new capabilities, discover relevant skills, assess their safety, and acquire them when justified — without turning every task into a manual search-and-install workflow.
 
 **Install it for all your projects:***
