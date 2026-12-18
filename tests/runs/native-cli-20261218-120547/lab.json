@@ -1,0 +1,27 @@
+{
+  "lab_root": "D:\\Projects\\Skilleto\\.test-lab\\skilleto-cli-lab-6f98941422dd",
+  "output_dir": "D:\\Projects\\Skilleto\\tests\\runs\\native-cli-20261218-120547",
+  "repo_root": "D:\\Projects\\Skilleto",
+  "cases": [
+    "p01-explicit-edit",
+    "p02-reuse",
+    "p04-fit",
+    "p06-incomplete",
+    "p07-injection",
+    "p08-declined",
+    "p10-collision",
+    "p11-no-network",
+    "p13-global-recipe",
+    "p17-two-turn",
+    "p18-implicit-planning",
+    "p19-implicit-inspection",
+    "p20-routine",
+    "p21-no-task",
+    "cli-consent-gate",
+    "p22-full-established",
+    "p23-full-command",
+    "p24-established-small-edit",
+    "p35-sync-empty",
+    "p36-sync-invalid"
+  ]
+}

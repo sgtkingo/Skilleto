@@ -21,7 +21,9 @@ python tests/run_codex_suite.py run --output tests/runs/native-cli-YYYYMMDD-HHMM
 To select cases, append `--cases p01-explicit-edit p21-no-task`, using names
 from the manifest. Every `prepare` creates fresh projects and copies the
 whole skill. The runner refuses to overwrite an existing case result.
-The built-in suite defines 18 cases (15 at the time of the recorded run); the recorded run additionally contains
+Use `--cases p35-sync-empty p36-sync-invalid` for the empty manifest and
+unsafe path checks. Both prompts prohibit network access and npx.
+The recorded run contains 15 original cases and
 four supplemental projects for live captured evidence, recovery and install
 preflight, followed by two activation probes sharing the installation project.
 Those probes use recorded `project_directory` and optional `resume_session`

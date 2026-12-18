@@ -11,6 +11,9 @@ the host skill inventory, available tools and relevant repository context.
 Inspect project-local skill paths where necessary; use `npx skills list` only
 if CLI execution is already authorized (see [discovery.md](discovery.md)). An
 installed skill that cannot load is not a currently available capability.
+For ordinary work, reuse an adequate global skill if available. Identify
+it as global when reporting reuse. Do not copy it or add it to the project
+manifest. Explicit [project sync](project-skills.md) checks local copies.
 
 Ask whether existing tools and instructions can meet the acceptance criteria.
 A complex task alone is not proof of a gap. State the concrete expected
@@ -105,7 +108,8 @@ Candidate: <exact name, owner/repo, skill path, canonical URL, revision> | none
 Fit: HIGH | MEDIUM | LOW | N/A; <reason>
 Risk: LOW | MEDIUM | HIGH | UNKNOWN | N/A; <evidence and remaining uncertainty>
 Audits: <provider status (risk), date; predates revision> | no registry audit | N/A
-Scope: <absolute project, host, target paths> | N/A
+Scope: project only — <absolute project, host, target paths> | global reuse | N/A
+Project manifest: <entry added, unchanged, or error and reason> | N/A
 Authorization: approved | denied | not requested | not required; <CLI/install scope>
 Provisioning: not attempted | installed | failed | blocked
 Activation: available now | refresh required | unverified | N/A
@@ -113,6 +117,8 @@ History: recorded in project and global | <which and why not> | N/A
 Next action: <original task progress and any specific required user action>
 ```
 
+For installs, say plainly which project received the skill. A global history
+entry is a record only. Omit setup guidance on routine no-install exits.
 For a reviewed candidate include the reviewed file/revision evidence and any
 mitigations in the proposal or report. Never conceal that no installation
 occurred. If a user response is necessary, leave that proposal pending and

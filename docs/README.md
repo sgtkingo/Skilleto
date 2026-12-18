@@ -1,6 +1,6 @@
 # Skilleto PoC
 
-**The right skills, right when you need them.**
+**Install Skilleto once. Keep skills project-local.**
 
 A single portable Agent Skill for Codex and Claude Code. The host checks its
 existing capabilities, discovers skills.sh candidates only for a real gap,
@@ -12,7 +12,7 @@ is an intended successful decision.
 
 ```text
 skills/skilleto/SKILL.md       portable entrypoint (name + description)
-skills/skilleto/references/    workflow, discovery, matching, security, provisioning
+skills/skilleto/references/    workflow, discovery, matching, security, provisioning, sync, history, delegation
 install.sh, install.ps1        installers without Node.js
 docs/PLAN.md, DEPLOY.md        specification and deployment runbook
 docs/PROJECT.md                project vision
@@ -31,7 +31,8 @@ The MCP-backed MVP is only planned, in [mvp/PLAN.md](mvp/PLAN.md).
 
 ## Quick start
 
-Install Skilleto once for your user, so that every project can use it. With
+Install Skilleto once for your user. The `-g` flag applies to Skilleto itself.
+Skills it acquires go only into the active project's agent directory. With
 Node.js, the third-party [Skills CLI](https://github.com/vercel-labs/skills)
 does it in one command; it downloads and runs npm code:
 
@@ -41,9 +42,16 @@ npx skills add sgtkingo/Skilleto --skill skilleto -g -a claude-code
 ```
 
 It keeps one copy in `~/.agents/skills/skilleto/` and links it for agents with
-their own folder. `npx skills check` reports updates; `npx skills update -g`
-installs them. Without `-g`, run from a project root, it installs into that
-project only and pins the commit in `skills-lock.json`.
+their own folder. `npx skills check` reports updates. Teams that need their
+own copy of Skilleto can omit `-g` when installing from the project root.
+
+### Restore project skills
+
+Commit [`.skilleto/skills.json`](../skills/skilleto/references/project-skills.md)
+to share approved GitHub pins. In a new checkout, say *Skilleto, sync project
+skills.* Skilleto checks the active host's project paths, reviews missing
+pins and requests approval before installing. It never syncs on startup.
+The host may still expose existing global skills.
 
 ### Without Node.js
 
@@ -69,7 +77,7 @@ them first if you prefer: download, read, then run the file.
 | Variable | Values | Default |
 | --- | --- | --- |
 | `SKILLETO_HOST` | `claude` → `.claude/skills/skilleto/`, `codex` → `.agents/skills/skilleto/`, `both` | `claude` |
-| `SKILLETO_SCOPE` | `global` (your home directory, every project) or `project` (current directory only) | `global` |
+| `SKILLETO_SCOPE` | Skilleto itself only. `global` for your user or `project` for the current directory | `global` |
 | `SKILLETO_UPDATE` | `1` updates an existing install, `check` only reports what would change | off |
 | `SKILLETO_FORCE` | `1` replaces a changed or untracked install, after a backup | off |
 | `SKILLETO_REF` | Branch, tag or commit to install, 0.4.0 or later; for an older version use the installer from that version's `POC/` | `main` |
@@ -78,7 +86,7 @@ them first if you prefer: download, read, then run the file.
 For example `curl -fsSL …/install.sh | SKILLETO_HOST=codex sh`, or in
 PowerShell `$env:SKILLETO_HOST='codex'` before `irm … | iex`.
 
-**Alternative: only the current project.** Run the installer from the project
+**Advanced option for a project copy of Skilleto.** Run the installer from the project
 root with `SKILLETO_SCOPE=project`:
 
 ```sh
@@ -116,9 +124,8 @@ an older installer, is adopted if it matches the new version exactly, and
 otherwise needs `SKILLETO_FORCE=1` once. A skill installed as a link, for
 example by the Skills CLI, is left to that tool.
 
-**Global or project?** A global install serves every project and changes them
-all at once when updated. A project install can be committed and pinned with
-the project, and each project updates when it chooses. Avoid having both, and
+**Updating Skilleto** leaves acquired skills in each project unchanged.
+Avoid having both a global and a project copy of Skilleto, and
 avoid mixing the Skills CLI with these installers for the same scope: the
 agent may use either copy. The installer warns when it finds the other copy.
 
@@ -151,7 +158,7 @@ Decisions are `NO_INSTALL`, `REUSE_EXISTING`, `RECOMMEND`, `INSTALL_APPROVED`
 or `BLOCK`. Authorization, install success and session activation are separate.
 Third-party CLI first execution may fetch/run npm code and requires consent;
 candidate installation needs its own exact authorization or a prior narrow
-policy. Project-local scope is mandatory. HIGH/UNKNOWN risks block acquisition;
+policy. Project-local scope is mandatory for acquired skills. HIGH/UNKNOWN risks block acquisition;
 MEDIUM requires verified mitigation and informed approval.
 
 Every install, failed attempt and uninstall is appended to the project and
@@ -163,13 +170,14 @@ skill folders is ignored.
 The instructions preserve host permissions; they cannot enforce sandboxing,
 certify supply-chain integrity, or force model-selected invocation. Installing
 files does not establish current-session availability. Offline/declined paths
-continue with available tools. No automatic updates, global installation,
+continue with available tools. No automatic updates, global installation of acquired skills,
 feedback service, composition or host configuration edits are included.
 
 ## Verification
 
-[Scenarios](../tests/scenarios.md) define P01–P24, including explicit/implicit
-invocation and negative safety cases. [Results](../tests/results.md) distinguish
+[Scenarios](../tests/scenarios.md) include activation, safety, history and
+project sync. Run `python tests/test_installers.py` for offline scope checks.
+[Results](../tests/results.md) distinguish
 actual runs, controlled simulations and `NOT_RUN`. Use the
 [per-run worksheet](../tests/results-template.md) for additional host testing.
 The [native CLI runner](../tests/NATIVE-CLI.md) creates fresh small projects and

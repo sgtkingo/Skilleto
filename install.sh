@@ -10,7 +10,7 @@
 # keeps a backup.
 #
 #   SKILLETO_HOST    claude (default), codex or both
-#   SKILLETO_SCOPE   global (default, your home directory) or project
+#   SKILLETO_SCOPE   Skilleto itself only: global (default) or project
 #   SKILLETO_UPDATE  1 updates an existing install; check only reports
 #   SKILLETO_FORCE   1 replaces a changed or untracked install after a backup
 #   SKILLETO_REF     branch, tag or commit to install (default: main); 0.4.0 or later
@@ -73,6 +73,13 @@ describe() {
 
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
+
+if [ "$base" = . ]; then
+  say "Using project scope for Skilleto ($(pwd) only)."
+else
+  say "Using global scope for Skilleto (all your projects)."
+fi
+say "Skills it installs stay in the active project only."
 
 # 1. Check every target before downloading or changing anything.
 for root in $roots; do

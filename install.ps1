@@ -8,7 +8,7 @@
 # SKILLETO_FORCE=1, which keeps a backup.
 #
 #   $env:SKILLETO_HOST    claude (default), codex or both
-#   $env:SKILLETO_SCOPE   global (default, your home directory) or project
+#   $env:SKILLETO_SCOPE   Skilleto itself only: global (default) or project
 #   $env:SKILLETO_UPDATE  1 updates an existing install; check only reports
 #   $env:SKILLETO_FORCE   1 replaces a changed or untracked install after a backup
 #   $env:SKILLETO_REF     branch, tag or commit to install (default: main); 0.4.0 or later
@@ -24,7 +24,8 @@
     $ref = if ($env:SKILLETO_REF) { $env:SKILLETO_REF } else { 'main' }
     $manifest = '.skilleto-sha256'
 
-    $base = switch ($(if ($env:SKILLETO_SCOPE) { $env:SKILLETO_SCOPE } else { 'global' })) {
+    $scope = if ($env:SKILLETO_SCOPE) { $env:SKILLETO_SCOPE } else { 'global' }
+    $base = switch ($scope) {
         'project' { (Get-Location).Path }
         'global' { $HOME }
         default { throw 'skilleto: SKILLETO_SCOPE must be project or global' }
@@ -86,6 +87,10 @@
     function Write-Manifest($dir, $lines) {
         [IO.File]::WriteAllText((Join-Path $dir $manifest), (($lines -join "`n") + "`n"))
     }
+
+    if ($scope -eq 'global') { Write-Host 'skilleto: Using global scope for Skilleto (all your projects).' }
+    else { Write-Host "skilleto: Using project scope for Skilleto ($base only)." }
+    Write-Host 'skilleto: Skills it installs stay in the active project only.'
 
     # 1. Check every target before downloading or changing anything.
     $current = @{}

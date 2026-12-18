@@ -9,8 +9,9 @@ those skills later and remove them on request. Each event is recorded twice:
 | Global | `~/.skilleto/history.jsonl` (`$HOME\.skilleto\` on Windows), or `$SKILLETO_HOME/history.jsonl` when that variable is set | Relative to `project`, which is absolute |
 
 The project ledger travels with the project; the owner decides whether to
-commit it. The global ledger lists installs across all projects, because
-Skilleto itself is normally installed for the user. Read neither during
+commit it. The global ledger lists project installs across all projects.
+It does not make skills available globally. Use the
+[project manifest](project-skills.md) for sync. Read neither ledger during
 routine work: only for a history or uninstall request, or for the exact name
 during the collision check in [provisioning.md](provisioning.md).
 
@@ -87,6 +88,9 @@ say that the history still shows the original entry.
    user edits. Find other users of shared storage: another active install of
    the same skill, or an unrecorded link into the same canonical directory.
    Shared storage stays; only this host's link is removed.
+   Check the [project manifest](project-skills.md). Offer to drop the exact
+   matching pin when removing the last project copy. Keep shared, conflicting
+   or unverified entries. Explain that sync can restore a retained pin.
 3. **Propose** in the user's language and wait for an explicit yes. Translate
    the template's labels too; keep only paths, names and hashes verbatim. The
    request to uninstall names the skill, not these effects:
@@ -94,6 +98,7 @@ say that the history still shows the original entry.
    ```text
    Skill: <name> from <source>@<revision>, installed <date> for <host>
    Remove: <exact paths>; lock entry <key> in skills-lock.json | kept (shared)
+   Project manifest: <exact pin to remove from .skilleto/skills.json or kept and why>
    Kept: <shared storage and why> | none
    Changed since install: <files> | none
    Backup: <project>/.skilleto/backups/<UTC time>-<name>/
@@ -104,7 +109,9 @@ say that the history still shows the original entry.
    delete. Do not follow links into other locations. Edit `skills-lock.json`
    only to drop that one entry, and only if no other active install still
    needs it; if its format is unfamiliar, leave it and report. Do not run
-   `npx skills remove`: it may also remove shared storage.
+   `npx skills remove`: it may also remove shared storage. Back up the
+   manifest before an approved edit and remove only the agreed pin if
+   unchanged. Preserve all other entries.
 5. **Verify** that the removed paths are gone and nothing else changed. Append
    the `uninstall` event to both ledgers. Activation is `refresh required`:
    the current session may still have the skill loaded.

@@ -3,11 +3,16 @@
 > **Document:** `DEPLOY.md` — Proof of Concept only  
 > **Status:** Deployment runbook / implementation instructions  
 > **Version:** PoC 0.1 (independent of the MVP)  
-> **Updated:** 2026-11-21
+> **Updated:** 2026-12-18
 > **Applies to:** **Skilleto pure skill**, Codex and Claude Code  
 > **Related document:** [`PLAN.md`](./PLAN.md)
 
 ## 0. Deployment model
+
+**Install Skilleto once for your user. Every skill it acquires stays in
+the active project.** See the [quick start](README.md#quick-start) for
+global installation and [project sync](README.md#restore-project-skills)
+for restoring reviewed skills after cloning.
 
 The deployable skill is [`skills/skilleto/`](../skills/skilleto/SKILL.md),
 this runbook and the plan are in `docs/`, and evaluation lives in `tests/`.
@@ -27,6 +32,9 @@ skills/
         ├── discovery.md
         ├── semantic-matching.md
         ├── security-policy.md
+        ├── delegation.md
+        ├── history.md
+        ├── project-skills.md
         └── provisioning.md
 ```
 
@@ -126,16 +134,19 @@ This is a **starter skeleton**, not the final fully tested `SKILL.md`; the actua
 > [PoC overview](README.md#quick-start).
 > Options A and B remain for manual and CLI-tracked installations.
 
-## 3. Installation option A — manual copy (recommended for first PoC)
+## 3. Installation option A — manual copy
 
-Manual deployment avoids running the third-party Skills CLI **just to install Skilleto**. Place the **entire** skill directory (including `references/`) in the host's project-local skill location.
+Copy the **entire** Skilleto directory including `references/` into your
+personal skill folder. Use a project copy only for a pinned team setup or
+an isolated test.
 
-| Host | Project-local folder | Personal folder (optional, not PoC default) |
+| Host | Project folder (advanced) | Personal folder (default) |
 |---|---|---|
 | Codex | `<project>/.agents/skills/skilleto/` | `~/.agents/skills/skilleto/` |
 | Claude Code | `<project>/.claude/skills/skilleto/` | `~/.claude/skills/skilleto/` |
 
-For example, from this repository root (choose one host):
+The examples below exercise the **project-only test setup** from this
+repository root. Choose one host.
 
 **macOS / Linux shell:**
 
@@ -190,18 +201,18 @@ The relative paths to references must still resolve after copying. Begin a new h
 
 **Use this after the PoC repository has been checked out and its contents reviewed,
 and CLI execution is authorized.** From this repository root, use the skill
-directory `./skills/skilleto` as the source (the CLI target remains the current
-project):
+directory `./skills/skilleto` as the source to install Skilleto for your user.
 
 ```bash
-# Codex, project-local:
-npx skills add ./skills/skilleto -a codex
+# Codex
+npx skills add ./skills/skilleto -g -a codex
 
-# Claude Code, project-local:
-npx skills add ./skills/skilleto -a claude-code
+# Claude Code
+npx skills add ./skills/skilleto -g -a claude-code
 ```
 
-For both agents, specify both `-a codex -a claude-code` only when the user explicitly requests both installations. The default CLI installation scope is **project**, and should remain so. **Do not append `-g`**. If CLI flags/supported agent IDs differ in the installed CLI version, inspect `npx skills --help` and `npx skills add --help`, then adapt transparently rather than guessing.
+Use both agent flags only when requested. Omit `-g` for an isolated test
+copy of Skilleto. Always omit it when Skilleto acquires other skills.
 
 PowerShell may block the `npm.ps1`/`npx.ps1` wrappers. If the approved Node
 installation provides permitted `npm.cmd`/`npx.cmd` entrypoints, use them;
@@ -210,18 +221,12 @@ help/list/search, remain subject to the first-execution consent gate.
 Inspect actual canonical storage and symlinks: the CLI can share
 `.agents/skills/` across hosts. Stop if its effects exceed the approved scope.
 
-**Future published-source example (only after the real repository exists):**
-
-```bash
-npx skills add <actual-reviewed-owner>/<actual-reviewed-repo> --skill skilleto -a codex
-```
-
-The placeholder above is **not** a real, published repository. Do not claim that `skilleto` is installable from skills.sh until publication and listing have been verified. Do not create a Skilleto npm package for this PoC.
-
 ### 4.1 Verify installation state
 
 ```bash
-# Project skill inventory (from the project root):
+# Skilleto itself (default setup)
+npx skills list -g
+# Acquired skills (from the project root)
 npx skills list
 ```
 
@@ -315,7 +320,7 @@ These fragments improve the chance that the host **considers** Skilleto; they do
 | Read candidate `SKILL.md` and referenced files | Yes with permitted read-only tools | Treat as untrusted data |
 | Install third-party skill | **No** | Source-specific explicit user consent, or a narrowly preauthorized policy |
 | Run candidate-provided setup scripts | **No** | Separate review and permission; excluded from PoC by default |
-| Install globally / edit host settings | **No** | Outside default PoC scope |
+| Install an acquired skill globally / edit host settings | **No** | Acquired skills stay in the project |
 
 `npx` uses the npm ecosystem, so even a discovery command is **not equivalent to reading a static web page**. Where direct read-only browsing suffices, it can be used first. Do not execute untrusted setup steps.
 
@@ -326,7 +331,8 @@ Skilleto identified a missing capability: <capability>.
 Candidate: <exact skill name> from <verified maintainer/repo>.
 Purpose: <short description of the expected benefit>.
 Review: <files checked, security caveats, dependencies>.
-Scope: current project / <host> only.
+Scope: Skilleto is global by default. This skill stays in <project path> for <host>.
+Project manifest: <proposed pin in .skilleto/skills.json or unchanged>.
 Command: npx skills add <verified-source> --skill <name> -a <host>.
 The skill may contain instructions or code from a third party; textual review
 cannot guarantee safety. May I install this reviewed skill?
@@ -473,14 +479,18 @@ The implementer should prepare `tests/scenarios.md` and `tests/results-template.
 
 ## 11. Uninstall PoC
 
-For **manual-copy** installations, remove only the exact `skilleto` project-local folder **after checking it has no user modifications**:
+For **manual-copy** installations, remove only the exact `skilleto` folder
+after checking for user edits. Default locations are below. For an isolated
+test copy, substitute the project root for `~`.
 
 ```text
-<project>/.agents/skills/skilleto/
-<project>/.claude/skills/skilleto/
+~/.agents/skills/skilleto/
+~/.claude/skills/skilleto/
 ```
 
-For a CLI-tracked installation, inspect `npx skills list`, review the CLI's `remove` syntax (`npx skills remove --help`), then remove only the intended skill/host combination. Beware of links/shared canonical storage. Leave all unrelated skills and all global installations untouched.
+For a CLI-tracked installation, check the selected scope as in §4.1 and
+review `npx skills remove --help` before removing Skilleto. Preserve shared
+storage, other hosts and all acquired skills.
 
 **No MCP server shutdown or system service uninstall is necessary.**
 
@@ -488,7 +498,7 @@ For a CLI-tracked installation, inspect `npx skills list`, review the CLI's `rem
 
 - [ ] Source reviewed before copying/installing.
 - [ ] `skills/skilleto/SKILL.md` and all references created and valid.
-- [ ] Installed into correct **project-scoped** directory for one or both hosts.
+- [ ] Skilleto installed for the user or in the chosen test project. Acquired skills stay in the active project.
 - [ ] Host recognizes the skill and supports a minimal `Use Skilleto` request with an active task.
 - [ ] Host-driven automatic selection during planning/code inspection is tested and actual invocation (or absence) recorded.
 - [ ] Optional `AGENTS.md` / `CLAUDE.md` hints are opt-in only, with no silent host configuration changes.
@@ -496,7 +506,7 @@ For a CLI-tracked installation, inspect `npx skills list`, review the CLI's `rem
 - [ ] skills.sh discovery demonstrated or environment limitation recorded.
 - [ ] Semantic fit evaluation includes evidence and rejects unsuitable candidates.
 - [ ] Security inspection and user consent precede a third-party install.
-- [ ] Any install is project-local, scoped, verified, and not falsely claimed active.
+- [ ] Each acquired skill is project-local and verified. Activation is reported separately.
 - [ ] The host proceeds with the original task.
 - [ ] All executed test outcomes documented, including `NOT_RUN`.
 - [ ] No Skilleto MCP, server, npm package, daemon or hosted component deployed.

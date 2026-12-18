@@ -9,6 +9,13 @@ target. Host tools and sandbox restrictions remain authoritative. If a tool
 or permission is unavailable, recommend/fallback without installing system
 dependencies, escalating or changing policy.
 
+Use the user's active project even when Skilleto lives in the home directory.
+If the root is ambiguous, ask which project before proposing a write. Never
+fall back to the home directory, another checkout or a global install.
+Reject a project root that would target the user's global skill folders.
+Resolve parent directories, links and junctions before any write, including
+project metadata. Stop if a project path escapes the verified root.
+
 | Host | CLI agent ID | Project skill path |
 | --- | --- | --- |
 | Codex | `codex` | `<project>/.agents/skills/<exact-name>/` |
@@ -21,15 +28,16 @@ storage may expose a skill to other agents using that directory; disclose
 this if present and stop if it conflicts with authorized host scope.
 
 Before mutation, inspect the exact name in host paths, shared storage,
-project lock records and the project's [history ledger](history.md). Compare
-identity/content with any existing skill.
-Reuse an adequate existing copy. A same-name different source or changed
+project lock records, [project manifest](project-skills.md) and the project's
+[history ledger](history.md). Compare identity and contents with any
+existing skill. Reuse an adequate copy in the requested scope.
+A same-name different source or changed
 revision is a conflict, not permission to update. Obtain separate overwrite
 approval and create a reversible backup in
 `<project>/.skilleto/backups/<UTC time>-<name>/` if replacement is necessary.
 
-Record the pre-install files, links and relevant lock entries (plus worktree
-status if applicable); preserve user changes. Do not use a broad reset or
+Record the pre-install files, links, relevant lock and manifest entries and
+worktree status if applicable. Preserve user changes. Do not use a broad reset or
 backup unrelated private files. This snapshot bounds recovery.
 
 Present the proposal in the user's language, for example:
@@ -39,7 +47,9 @@ Skill: <exact name>; purpose and concrete benefit: <...>
 Source: <canonical listing, owner/repo, skill path, reviewed revision>
 Review: <fit, risk, reviewed files, findings, verified mitigations, uncertainty>
 Audits: <registry audit results and dates, or no registry audit>
-Target: <absolute project, host, canonical storage and any links/lock records>
+Scope: Skilleto is global by default. This skill stays in <absolute project> only.
+Target: <host, canonical storage and any links/lock records>
+Project manifest: <exact .skilleto/skills.json change, or unchanged and why>
 CLI execution: <already authorized version/policy, or separate consent needed>
 Command: <fully resolved, shell-quoted command with exact arguments>
 Expected effects: <files, dependency/network effects, refresh needs>
@@ -78,8 +88,9 @@ array, never string evaluation of fetched/user text. Keep the approved CLI
 version stable (e.g. `npx skills@<approved-version>` when applicable).
 
 No `-g`/`--global`, `--all`, wildcard agent/skill, blanket update or extra host.
-Do not follow a global upstream recipe. Global scope is outside this PoC;
-explain the project-local alternative. `-y`/`--yes` may be used only **after**
+If asked for a global skill or shown a global recipe, explain that `-g`
+is for setting up Skilleto itself and offer the project target instead.
+`-y`/`--yes` may be used only **after**
 specific authorization covers the exact action and skipped prompts reveal no
 unreviewed choices. Prefer normal confirmation; never use prompt bypass to
 obtain execution consent. Do not run downloaded scripts automatically.
@@ -104,8 +115,10 @@ broader permissions or silently change source/version.
    `refresh required` or `unverified`, give a host refresh/new-session step,
    and continue safely with existing capabilities. Do not promise a new skill
    will automatically enter this session.
-4. Append the `install` event, built from the verified delta, to both
-   ledgers as described in [history.md](history.md).
+4. After verifying the install, record the approved
+   [manifest entry](project-skills.md). Append the `install` event, built
+   from the verified delta, to both ledgers as described in [history.md](history.md)
+   even if the manifest write failed.
 5. Resume the original task with the skill if available. Report authorization,
    provisioning, activation and remaining work separately using
    [workflow.md](workflow.md).

@@ -1,9 +1,9 @@
 ---
 name: skilleto
-description: Autonomous skill acquisition workflow for coding agents. Use when the user says "Use Skilleto", or invokes Skilleto; also consider during task planning, repository/code analysis, or stalled specialist work when a specific capability gap could justify a reusable skill. Check existing capabilities first, discover through skills.sh only when useful, review fit and security, and provision with required authorization. Also use when the user asks what Skilleto installed or wants a skill it installed removed. Routine tasks need no skill search.
+description: Autonomous skill acquisition for coding agents. Skilleto is global by default and installs approved skills only in the active project. Use when the user says "Use Skilleto", asks to sync project skills, list what Skilleto installed or uninstall one of those skills. Also consider during planning, code analysis or stalled specialist work with a specific capability gap. Check existing capabilities first, discover through skills.sh only when useful, and review fit and security. Routine tasks need no skill search.
 license: MIT
 metadata:
-  version: "0.7.0"
+  version: "0.8.0"
 ---
 
 # Skilleto
@@ -13,12 +13,22 @@ user's task. This is a portable instruction skill for Codex and Claude Code;
 the host supplies reasoning, tools, permissions and invocation. No service,
 MCP server, API key or separately installed `find-skills` skill is required.
 
+## Install Skilleto once. Keep skills project-local.
+
+Recommend installing Skilleto globally for the current user. A team can pin
+Skilleto itself in one project. Either way, every skill you install belongs
+only to the active project. Explain this distinction in the user's language
+when discussing setup, proposing an install or reporting a sync. Identify
+the actual project and host. Never infer the project from Skilleto's path.
+Existing global skills may still be visible to the host.
+
 ## Entry and decision
 
 1. Recover the active task, constraints and existing authorization from context.
-   A bare `Use Skilleto` is sufficient. If there is no task, ask only for the
-   objective and stop acquisition. A request to list or remove what Skilleto
-   installed skips acquisition: follow [history.md](references/history.md).
+   For an explicit request to sync or restore project skills, follow
+   [project-skills.md](references/project-skills.md) directly. To list or
+   remove what Skilleto installed, follow [history.md](references/history.md).
+   For a bare `Use Skilleto` without a task, ask only for the objective and stop.
    Implicit selection uses the same workflow; the user need not specify any
    internal checks.
 2. Read [workflow.md](references/workflow.md). Identify at most 3–5 meaningful
@@ -57,8 +67,9 @@ MCP server, API key or separately installed `find-skills` skill is required.
 
 ## Boundaries
 
-- Project-local installation only in this PoC. No global flags, wildcard skill
-  or agent selections, blanket updates, background jobs or account changes.
+- For acquired skills, including sync, use only project-local installation.
+  No global flags, wildcard skill or agent selections, blanket updates,
+  background jobs or account changes.
   Outside the project, Skilleto writes only its history ledger
   `~/.skilleto/history.jsonl`, and `~/.skilleto/config.json` when the user
   asks to change a setting.

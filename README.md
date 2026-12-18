@@ -2,33 +2,72 @@
 
 # Skilleto
 
-### The right skills, right when you need them.
+### Install Skilleto once. Keep skills project-local.
 
 **An autonomous skill orchestrator for AI agents.**
 
 [![Version](https://img.shields.io/github/v/tag/sgtkingo/Skilleto?sort=semver&label=version)](https://github.com/sgtkingo/Skilleto/tags)
 [![License: MIT](https://img.shields.io/github/license/sgtkingo/Skilleto)](LICENSE)
 
-Skilleto helps agents recognize when they need new capabilities, discover relevant skills, assess their safety, and acquire them when justified — without turning every task into a manual search-and-install workflow.
+Skilleto helps your agent find and review skills when a task needs them.
+Install Skilleto globally for your user. Every skill it installs stays in
+the project where you approved it.
 
-**Install it for all your projects:***
+**Claude Code**
 
-Claude Code:
 ```sh
 npx skills add sgtkingo/Skilleto --skill skilleto -g -a claude-code
 ```
-Codex:
+
+**Codex**
+
 ```sh
 npx skills add sgtkingo/Skilleto --skill skilleto -g -a codex
 ```
 
-[Install](#install) · [Vision](#the-idea) · [How to use it](#how-to-use-it) · [How it works](#how-it-works) · [Roadmap](#roadmap) · [Contributing](#contributing) · [skills.sh](https://www.skills.sh/sgtkingo/skilleto/skilleto)
+The `-g` flag applies to Skilleto itself. Start a new agent session in your project and say *Use Skilleto* with your task.
+
+[Install](#install) · [Project skills](#project-skills) · [How to use it](#how-to-use-it) · [How it works](#how-it-works) · [Roadmap](#roadmap) · [Contributing](#contributing) · [skills.sh](https://www.skills.sh/sgtkingo/skilleto/skilleto)
 
 </div>
 
-*See [Install](#install) for "*Project-only*" install option and support for other agents .
-
 ---
+
+## Project skills
+
+If you install a React skill while working on `frontend`, it stays there.
+Open `backend` and the same Skilleto can help you choose a database skill.
+
+| What | Where |
+| --- | --- |
+| Skilleto itself | `~/.agents/skills/skilleto/` with the Skills CLI |
+| Skills acquired for Codex | `<project>/.agents/skills/` |
+| Skills acquired for Claude Code | `<project>/.claude/skills/`, possibly linked to the project's `.agents/skills/` |
+| Project manifest | `<project>/.skilleto/skills.json` |
+| User preferences and history across projects | `~/.skilleto/` |
+
+Like packages in a Python virtual environment, acquired skills live inside
+their project. Your agent can still see and reuse skills you installed
+globally yourself.
+
+### Restore skills after cloning
+
+For a GitHub skill, Skilleto proposes recording the source, skill directory
+and exact commit in [`.skilleto/skills.json`](skills/skilleto/references/project-skills.md).
+It writes the approved entry after verifying the installation. Local-only
+skills stay out of the manifest. Commit the manifest to share these pins
+with teammates. The Skills CLI keeps its own `skills-lock.json`.
+
+In a new checkout, ask your agent to restore the project's skills.
+
+```text
+Skilleto, sync project skills.
+```
+
+Skilleto checks the current project for your agent, reviews missing skills
+at the recorded revisions and asks before installing them. It reports
+conflicts and leaves existing skills and the manifest alone. Opening a
+project never starts a sync.
 
 ## The idea
 
@@ -57,9 +96,9 @@ asks only for your goal.
   what it has, then runs a short skill search if a real gap remains.
 - **Full search:** for an established project with a recurring gap, or when
   you ask for it (*Use Skilleto, full search.*), it searches before it works.
-- **Your approval:** the agent asks before it first runs the Skills CLI and
-  again before it installs any skill. Without approval, it only recommends.
-
+- **Your approval:** Skilleto shows the project path, target agent, destination
+  and manifest change. Running the Skills CLI for the first time and
+  installing a reviewed skill each require approval.
 - **Parallel review:** with several candidates or gaps, Skilleto can review
   each one in its own subagent. In Claude Code this needs your request, for
   example *Use Skilleto with subagents*. Decisions stay with the main agent.
@@ -150,22 +189,14 @@ npx skills add sgtkingo/Skilleto --skill skilleto -g -a claude-code -a codex -a 
 
 The CLI keeps one copy in `~/.agents/skills/skilleto/`, which Codex and Gemini
 CLI read directly, and links it into `~/.claude/skills/` and `~/.grok/skills/`.
-`npx skills check` shows whether a newer version exists; `npx skills update -g`
-installs it.
+`npx skills check` checks for updates. Review the affected skills before
+running a global update.
 
-**Alternative: only the current project.** Run the same command without `-g`
-from the project root. The skill goes into the agent's project folder
-(`.claude/skills/`, `.agents/skills/` for Codex and Gemini CLI, `.grok/skills/`),
-and `skills-lock.json` records the exact commit, so it can be committed and
-pinned with the project.
+### Install Skilleto without Node.js
 
-```sh
-npx skills add sgtkingo/Skilleto --skill skilleto -a claude-code
-```
-
-**Without Node.js**, the installers [`install.sh`](install.sh) and
+The installers [`install.sh`](install.sh) and
 [`install.ps1`](install.ps1) cover Claude Code and Codex
-(`SKILLETO_HOST=codex` or `both`) and also install for all projects:
+(`SKILLETO_HOST=codex` or `both`) and default to a global install.
 
 ```sh
 # macOS, Linux, WSL, Git Bash
@@ -177,11 +208,17 @@ curl -fsSL https://raw.githubusercontent.com/sgtkingo/Skilleto/main/install.sh |
 irm https://raw.githubusercontent.com/sgtkingo/Skilleto/main/install.ps1 | iex
 ```
 
-For the current project only, add `SKILLETO_SCOPE=project`. Run them again
-with `SKILLETO_UPDATE=1` to update; they never overwrite a changed skill.
+Run the same installer with `SKILLETO_UPDATE=1` to update Skilleto.
 See the [PoC overview](docs/README.md#quick-start) for all options.
 
 Then start a new agent session, give it a task and say *Use Skilleto*.
+
+### Advanced option for teams
+
+To keep a specific copy of Skilleto itself in a repository, omit `-g`
+when installing from the project root, or set `SKILLETO_SCOPE=project`
+for the installer scripts. Avoid duplicate copies. Skills that Skilleto
+acquires stay project-local either way.
 
 ### Skilleto's own security audits
 

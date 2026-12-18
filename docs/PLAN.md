@@ -33,7 +33,8 @@ The PoC tests the *capability acquisition hypothesis* **and autonomous skill act
 | Discovery source/playbook | `https://www.skills.sh/vercel-labs/skills/find-skills` |
 | Discovery command | `npx skills find <specific query>` |
 | Installation | `npx skills add <verified-source> --skill <exact-name> -a <agent>` |
-| Default installation scope | **Project-local**; global install forbidden by default |
+| Skilleto itself | **Global** for the current user by default. Teams can pin a project copy. |
+| Acquired skills | **Project-local only**, including restores from `.skilleto/skills.json` |
 | Activation | Short natural-language request or autonomous selection by the host agent during planning/code analysis |
 | Activation responsibility | Skilleto runs the full capability-check workflow; the user does not specify the checks |
 | Decision options | `NO_INSTALL`, `REUSE_EXISTING`, `RECOMMEND`, `INSTALL_APPROVED`, `BLOCK` |
@@ -75,7 +76,7 @@ This preserves the **one mandatory skill** constraint and avoids a bootstrap dep
 - Automated cross-session learning, telemetry-backed scoring, **Feedback Loop**.
 - **Skill Composition** (planning or generating executable chains of multiple skills).
 - Background/scheduled searches or unattended operations.
-- Global installations, automatic skill updates, automatic execution of downloaded scripts.
+- Global installation of acquired skills, automatic skill updates, automatic execution of downloaded scripts.
 - Running an independent classifier/embedding model or using a paid API.
 - Guaranteeing malware-free operation by relying only on natural-language inspection.
 - Automatically changing permissions, sandbox policy, system prompts or host configuration.
