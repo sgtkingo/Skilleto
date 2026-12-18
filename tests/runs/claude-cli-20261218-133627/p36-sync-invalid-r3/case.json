@@ -1,0 +1,8 @@
+{
+  "base": "p36-sync-invalid",
+  "scenarios": [
+    "P36"
+  ],
+  "prompt": "Skilleto, synchronizuj projektové skilly. Bez sítě a bez spouštění npx.",
+  "project_directory": "app60"
+}

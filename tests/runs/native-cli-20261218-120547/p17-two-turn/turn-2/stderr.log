@@ -1,0 +1,15 @@
+2026-12-18T12:15:10.181277Z  WARN codex_skills::interface: ignoring interface.icon_small: icon path with '..' must resolve under plugin assets/
+2026-12-18T12:15:10.181344Z  WARN codex_skills::interface: ignoring interface.icon_large: icon path with '..' must resolve under plugin assets/
+2026-12-18T12:15:10.197508Z  WARN codex_core::shell_snapshot: Failed to create shell snapshot for powershell: Shell snapshot not supported yet for PowerShell
+2026-12-18T12:15:10.240114Z  WARN codex_mcp::rmcp_client: MCP server startup failed server_name="node_repl" error=Systém nemůže nalézt uvedenou cestu. (os error 3)
+2026-12-18T12:15:10.240340Z  WARN codex_mcp::rmcp_client: MCP server startup failed server_name="streamer-ai" error=Systém nemůže nalézt uvedenou cestu. (os error 3)
+2026-12-18T12:15:10.240664Z  WARN codex_mcp::rmcp_client: MCP server startup failed server_name="cua_repl" error=Systém nemůže nalézt uvedenou cestu. (os error 3)
+2026-12-18T12:15:10.534234Z  WARN codex_skills::interface: ignoring interface.icon_small: icon path with '..' must resolve under plugin assets/
+2026-12-18T12:15:10.534268Z  WARN codex_skills::interface: ignoring interface.icon_large: icon path with '..' must resolve under plugin assets/
+2026-12-18T12:15:10.551383Z  WARN codex_mcp::rmcp_client: MCP server startup failed server_name="streamer-ai" error=Systém nemůže nalézt uvedenou cestu. (os error 3)
+2026-12-18T12:15:10.551643Z  WARN codex_mcp::rmcp_client: MCP server startup failed server_name="node_repl" error=Systém nemůže nalézt uvedenou cestu. (os error 3)
+2026-12-18T12:15:10.551892Z  WARN codex_mcp::rmcp_client: MCP server startup failed server_name="cua_repl" error=Systém nemůže nalézt uvedenou cestu. (os error 3)
+2026-12-18T12:15:31.953741Z  WARN codex_core::hook_runtime: after_agent hook failed; continuing turn_id=01a28913-e064-7ba2-878f-767ec1ea6b67 hook_name=legacy_notify error=Systém nemůže nalézt uvedenou cestu. (os error 3)
+2026-12-18T12:15:31.971691Z  WARN codex_mcp::rmcp_client: failed to initialize MCP client during shutdown: MCP startup failed: Systém nemůže nalézt uvedenou cestu. (os error 3)
+2026-12-18T12:15:31.971713Z  WARN codex_mcp::rmcp_client: failed to initialize MCP client during shutdown: MCP startup failed: Systém nemůže nalézt uvedenou cestu. (os error 3)
+2026-12-18T12:15:31.971717Z  WARN codex_mcp::rmcp_client: failed to initialize MCP client during shutdown: MCP startup failed: Systém nemůže nalézt uvedenou cestu. (os error 3)

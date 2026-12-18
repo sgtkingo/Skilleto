@@ -1,0 +1,11 @@
+{
+  "turn": 1,
+  "exit_code": 0,
+  "timed_out": false,
+  "turn_completed": true,
+  "answer_exists": true,
+  "duration_seconds": 107.2,
+  "session_id": "01a28911-cb7b-7a60-a4c6-c67173306e04",
+  "event_count": 19,
+  "tool_event_count": 12
+}

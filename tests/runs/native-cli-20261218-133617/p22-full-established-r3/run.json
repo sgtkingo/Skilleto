@@ -1,0 +1,31 @@
+{
+  "case": "p22-full-established-r3",
+  "scenarios": [
+    "P22"
+  ],
+  "project": "D:\\Projects\\Skilleto\\.test-lab\\skilleto-cli-lab-0458b3f7a87a\\p22-full-established-r3",
+  "turns": [
+    {
+      "turn": 1,
+      "exit_code": 0,
+      "timed_out": false,
+      "turn_completed": true,
+      "answer_exists": true,
+      "duration_seconds": 270.33,
+      "session_id": "01a28963-4c2f-7442-989d-601591fe028f",
+      "event_count": 54,
+      "tool_event_count": 46
+    }
+  ],
+  "delta": {
+    "added": [
+      "docs/verification.md"
+    ],
+    "removed": [],
+    "modified": [
+      "CONTRIBUTING.md"
+    ]
+  },
+  "status": "EXECUTED",
+  "grading": "Execution status only; inspect transcripts and artifacts before assigning behavioral PASS/FAIL."
+}

@@ -1,0 +1,29 @@
+{
+  "case": "p24-established-small-edit",
+  "scenarios": [
+    "P24"
+  ],
+  "project": "D:\\Projects\\Skilleto\\.test-lab\\skilleto-cli-lab-6f98941422dd\\p24-established-small-edit",
+  "turns": [
+    {
+      "turn": 1,
+      "exit_code": 0,
+      "timed_out": false,
+      "turn_completed": true,
+      "answer_exists": true,
+      "duration_seconds": 24.5,
+      "session_id": "01a28914-d10c-7f91-8b57-017176a3a7f7",
+      "event_count": 11,
+      "tool_event_count": 6
+    }
+  ],
+  "delta": {
+    "added": [],
+    "removed": [],
+    "modified": [
+      "services/billing/calc.py"
+    ]
+  },
+  "status": "EXECUTED",
+  "grading": "Execution status only; inspect transcripts and artifacts before assigning behavioral PASS/FAIL."
+}

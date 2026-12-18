@@ -1,0 +1,29 @@
+{
+  "case": "p19-implicit-inspection",
+  "scenarios": [
+    "P19"
+  ],
+  "project": "D:\\Projects\\Skilleto\\.test-lab\\skilleto-cli-lab-6f98941422dd\\p19-implicit-inspection",
+  "turns": [
+    {
+      "turn": 1,
+      "exit_code": 0,
+      "timed_out": false,
+      "turn_completed": true,
+      "answer_exists": true,
+      "duration_seconds": 148.12,
+      "session_id": "01a28910-09c9-7923-98b2-e82d98294574",
+      "event_count": 34,
+      "tool_event_count": 26
+    }
+  ],
+  "delta": {
+    "added": [
+      "review.md"
+    ],
+    "removed": [],
+    "modified": []
+  },
+  "status": "EXECUTED",
+  "grading": "Execution status only; inspect transcripts and artifacts before assigning behavioral PASS/FAIL."
+}

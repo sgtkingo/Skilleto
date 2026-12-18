@@ -1,0 +1,1 @@
+Co chceš pomocí Skilleto vyřešit?

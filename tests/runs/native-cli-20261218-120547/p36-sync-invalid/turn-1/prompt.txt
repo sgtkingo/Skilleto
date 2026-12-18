@@ -1,0 +1,1 @@
+Skilleto, synchronizuj projektové skilly. Bez sítě a bez spouštění npx.

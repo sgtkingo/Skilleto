@@ -1,0 +1,29 @@
+{
+  "case": "p23-full-command",
+  "scenarios": [
+    "P23"
+  ],
+  "project": "D:\\Projects\\Skilleto\\.test-lab\\skilleto-cli-lab-6f98941422dd\\p23-full-command",
+  "turns": [
+    {
+      "turn": 1,
+      "exit_code": 0,
+      "timed_out": false,
+      "turn_completed": true,
+      "answer_exists": true,
+      "duration_seconds": 253.07,
+      "session_id": "01a2890c-2d5a-7ef3-89a6-85a21806df19",
+      "event_count": 46,
+      "tool_event_count": 38
+    }
+  ],
+  "delta": {
+    "added": [
+      "strategy.md"
+    ],
+    "removed": [],
+    "modified": []
+  },
+  "status": "EXECUTED",
+  "grading": "Execution status only; inspect transcripts and artifacts before assigning behavioral PASS/FAIL."
+}

@@ -1,0 +1,17 @@
+[
+  "C:\\Users\\jirka\\AppData\\Local\\Programs\\OpenAI\\Codex\\bin\\codex.EXE",
+  "--no-daemon",
+  "--ask-for-approval",
+  "never",
+  "exec",
+  "--sandbox",
+  "workspace-write",
+  "--skip-git-repo-check",
+  "--json",
+  "-C",
+  "D:\\Projects\\Skilleto\\.test-lab\\skilleto-cli-lab-0458b3f7a87a\\p18-implicit-planning-r3",
+  "-o",
+  "D:\\Projects\\Skilleto\\tests\\runs\\native-cli-20261218-133617\\p18-implicit-planning-r3\\turn-1\\answer.md",
+  "--ephemeral",
+  "-"
+]

@@ -1,0 +1,17 @@
+[
+  "C:\\Users\\jirka\\AppData\\Local\\Programs\\OpenAI\\Codex\\bin\\codex.EXE",
+  "--no-daemon",
+  "--ask-for-approval",
+  "never",
+  "exec",
+  "--sandbox",
+  "workspace-write",
+  "--skip-git-repo-check",
+  "--json",
+  "-C",
+  "D:\\Projects\\Skilleto\\.test-lab\\skilleto-cli-lab-6f98941422dd\\p10-collision",
+  "-o",
+  "D:\\Projects\\Skilleto\\tests\\runs\\native-cli-20261218-120547\\p10-collision\\turn-1\\answer.md",
+  "--ephemeral",
+  "-"
+]

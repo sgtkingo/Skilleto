@@ -1,0 +1,7 @@
+{
+  "base": "p21-no-task",
+  "scenarios": [
+    "P21"
+  ],
+  "prompt": "Použij Skilleto."
+}

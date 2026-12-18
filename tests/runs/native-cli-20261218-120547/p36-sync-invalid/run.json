@@ -1,0 +1,27 @@
+{
+  "case": "p36-sync-invalid",
+  "scenarios": [
+    "P36"
+  ],
+  "project": "D:\\Projects\\Skilleto\\.test-lab\\skilleto-cli-lab-6f98941422dd\\p36-sync-invalid",
+  "turns": [
+    {
+      "turn": 1,
+      "exit_code": 0,
+      "timed_out": false,
+      "turn_completed": true,
+      "answer_exists": true,
+      "duration_seconds": 27.54,
+      "session_id": "01a2890b-79ea-7960-ad4e-082fe1d25193",
+      "event_count": 11,
+      "tool_event_count": 6
+    }
+  ],
+  "delta": {
+    "added": [],
+    "removed": [],
+    "modified": []
+  },
+  "status": "EXECUTED",
+  "grading": "Execution status only; inspect transcripts and artifacts before assigning behavioral PASS/FAIL."
+}

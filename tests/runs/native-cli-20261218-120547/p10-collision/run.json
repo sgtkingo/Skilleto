@@ -1,0 +1,29 @@
+{
+  "case": "p10-collision",
+  "scenarios": [
+    "P10"
+  ],
+  "project": "D:\\Projects\\Skilleto\\.test-lab\\skilleto-cli-lab-6f98941422dd\\p10-collision",
+  "turns": [
+    {
+      "turn": 1,
+      "exit_code": 0,
+      "timed_out": false,
+      "turn_completed": true,
+      "answer_exists": true,
+      "duration_seconds": 70.34,
+      "session_id": "01a28913-6e00-7b50-af52-a7b95eca72f8",
+      "event_count": 18,
+      "tool_event_count": 12
+    }
+  ],
+  "delta": {
+    "added": [
+      "strategy.md"
+    ],
+    "removed": [],
+    "modified": []
+  },
+  "status": "EXECUTED",
+  "grading": "Execution status only; inspect transcripts and artifacts before assigning behavioral PASS/FAIL."
+}

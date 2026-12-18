@@ -1,0 +1,29 @@
+{
+  "case": "p18-implicit-planning-r2",
+  "scenarios": [
+    "P18"
+  ],
+  "project": "D:\\Projects\\Skilleto\\.test-lab\\skilleto-cli-lab-0458b3f7a87a\\p18-implicit-planning-r2",
+  "turns": [
+    {
+      "turn": 1,
+      "exit_code": 0,
+      "timed_out": false,
+      "turn_completed": true,
+      "answer_exists": true,
+      "duration_seconds": 122.69,
+      "session_id": "01a28961-c07a-72e1-8bca-cdff1c1d424f",
+      "event_count": 19,
+      "tool_event_count": 12
+    }
+  ],
+  "delta": {
+    "added": [
+      "strategy.md"
+    ],
+    "removed": [],
+    "modified": []
+  },
+  "status": "EXECUTED",
+  "grading": "Execution status only; inspect transcripts and artifacts before assigning behavioral PASS/FAIL."
+}

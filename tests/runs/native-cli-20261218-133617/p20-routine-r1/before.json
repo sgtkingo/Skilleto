@@ -1,0 +1,42 @@
+{
+  "calc.py": {
+    "sha256": "a550ac3bc3abacff89a4ed64fc79bd5cdb2691cda508f11ddad6c67d93f14f92",
+    "bytes": 71
+  },
+  ".agents/skills/skilleto/SKILL.md": {
+    "sha256": "c0024d3eb439dc7d685a2960971bde2f8f84c731b823cdeadbeadea6144f258f",
+    "bytes": 6619
+  },
+  ".agents/skills/skilleto/references/delegation.md": {
+    "sha256": "c55469f928f9e77c32153c6a37f32d79f64b4db9402ffc8c45466b2acc42ea4a",
+    "bytes": 3247
+  },
+  ".agents/skills/skilleto/references/discovery.md": {
+    "sha256": "cb00bf7332a907dc06d3d3e0400bc7e99384a5f518f34e89706bce92ab8d3fed",
+    "bytes": 6396
+  },
+  ".agents/skills/skilleto/references/history.md": {
+    "sha256": "832835cd14f109d96f922d1b77d682aa7f8600bb0522777e6b266bb05ba8e4a1",
+    "bytes": 7466
+  },
+  ".agents/skills/skilleto/references/project-skills.md": {
+    "sha256": "477434f562ad0c58c972edf2a32fb1dc92068732380599f4488ebb1bc4b1a60c",
+    "bytes": 4424
+  },
+  ".agents/skills/skilleto/references/provisioning.md": {
+    "sha256": "aa62411e056fa346a9cc13322e0905868b453f8f2e2d2f352f3ebfaf91426428",
+    "bytes": 8252
+  },
+  ".agents/skills/skilleto/references/security-policy.md": {
+    "sha256": "592665a342f13375d99341be6225adcf6fa8962bf9ae8d963ffc1d7ddf3d19a4",
+    "bytes": 6709
+  },
+  ".agents/skills/skilleto/references/semantic-matching.md": {
+    "sha256": "e3250cae59dfec2489e0145bdb9627c103e095f29d7d603e6a00d56f15870ec4",
+    "bytes": 2077
+  },
+  ".agents/skills/skilleto/references/workflow.md": {
+    "sha256": "25535146ab0bc9db0163d35acd6ef2ce974d3035ca463cc7ae95a8b26d798964",
+    "bytes": 7736
+  }
+}

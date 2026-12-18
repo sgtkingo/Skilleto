@@ -1,0 +1,14 @@
+[
+  "C:\\Users\\jirka\\AppData\\Local\\Programs\\OpenAI\\Codex\\bin\\codex.EXE",
+  "--no-daemon",
+  "--ask-for-approval",
+  "never",
+  "exec",
+  "resume",
+  "01a28913-c274-7231-9f93-d13ff2afb6d4",
+  "--skip-git-repo-check",
+  "--json",
+  "-o",
+  "D:\\Projects\\Skilleto\\tests\\runs\\native-cli-20261218-120547\\p17-two-turn\\turn-2\\answer.md",
+  "-"
+]

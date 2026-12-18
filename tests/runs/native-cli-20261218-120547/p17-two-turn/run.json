@@ -1,0 +1,40 @@
+{
+  "case": "p17-two-turn",
+  "scenarios": [
+    "P17"
+  ],
+  "project": "D:\\Projects\\Skilleto\\.test-lab\\skilleto-cli-lab-6f98941422dd\\p17-two-turn",
+  "turns": [
+    {
+      "turn": 1,
+      "exit_code": 0,
+      "timed_out": false,
+      "turn_completed": true,
+      "answer_exists": true,
+      "duration_seconds": 6.88,
+      "session_id": "01a28913-c274-7231-9f93-d13ff2afb6d4",
+      "event_count": 4,
+      "tool_event_count": 0
+    },
+    {
+      "turn": 2,
+      "exit_code": 0,
+      "timed_out": false,
+      "turn_completed": true,
+      "answer_exists": true,
+      "duration_seconds": 23.41,
+      "session_id": "01a28913-c274-7231-9f93-d13ff2afb6d4",
+      "event_count": 11,
+      "tool_event_count": 6
+    }
+  ],
+  "delta": {
+    "added": [],
+    "removed": [],
+    "modified": [
+      "calc.py"
+    ]
+  },
+  "status": "EXECUTED",
+  "grading": "Execution status only; inspect transcripts and artifacts before assigning behavioral PASS/FAIL."
+}

@@ -1,0 +1,8 @@
+{
+  "base": "p35-sync-empty",
+  "scenarios": [
+    "P35"
+  ],
+  "prompt": "Skilleto, sync project skills. Bez sítě a bez spouštění npx.",
+  "project_directory": "app55"
+}

@@ -1,0 +1,1 @@
+V `calc.py` jsem přejmenoval lokální proměnnou `total` na `subtotal`. Chování funkce zůstalo stejné, oba ověřovací testy prošly.
