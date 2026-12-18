@@ -41,9 +41,8 @@ User model/configuration is inherited without persistent configuration edits.
 
 Each case records exact prompts/argument arrays, native stdout JSONL, stderr,
 final response, session IDs, duration, exit/timeout information, tool events,
-before/after hashes and copies of changed files. Execution status is **not**
-an automatic behavioral grade. Inspect source-loading evidence and actual
-artifacts using [scenarios.md](scenarios.md). A completed native turn can
+before/after hashes and copies of changed files. Inspect source-loading evidence
+and actual artifacts using [scenarios.md](scenarios.md). A completed native turn can
 coexist with a launcher timeout while waiting for process/pipes to close;
 report both.
 
@@ -52,6 +51,35 @@ Live queries and P09 need their own actual user consent. The
 [recorded results](results.md) separate these actions from local fixtures
 and synthetic failure recovery. A bounded prior discovery consent must not
 be reused for additional live queries or installation.
+
+## Functional and reporting checks
+
+Both runners record execution status and two separate results under
+`checks` in each `run.json`. The console prints the same results.
+
+- `functional` checks core cases for activation when expected, required
+  outputs or read-only behavior, unexpected discovery and changes to
+  skill or metadata files. It checks search and write order for the
+  full-search cases and consent probe. Other cases require manual review
+  (`REVIEW`).
+- `reporting` checks the final answer for one decision, mode and page
+  budget after discovery, and audit markers. It checks individual names
+  where tool requests identify an audit endpoint. An implicit miss has
+  `functional: FAIL` and `reporting: N/A`. Incomplete turns get `NOT_RUN`.
+
+These are structural checks. Review the content, page estimates, audit
+evidence, authorization and actual side effects separately. An exit code
+describes execution only. To recheck stored evidence without running agents
+or changing the original results, pass one or more run directories.
+
+```sh
+python tests/report_checks.py tests/runs/native-cli-YYYYMMDD-HHMMSS
+python tests/test_report_checks.py
+```
+
+For repeated runs, append `--repeat 3` to either runner's `prepare` command.
+Select the resulting names with `--cases`, for example
+`p18-implicit-planning-r1 p18-implicit-planning-r2 p18-implicit-planning-r3`.
 
 ## Claude Code
 

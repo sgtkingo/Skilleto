@@ -108,10 +108,25 @@ asks only for your goal.
   did you install?* or *Skilleto, uninstall &lt;skill&gt;*: it removes only what
   it installed itself, after your approval and with a backup.
 
-Each run ends with a short report: the gap it found, the decision
-(`NO_INSTALL`, `REUSE_EXISTING`, `RECOMMEND`, `INSTALL_APPROVED` or `BLOCK`)
-and what was searched. Start a new session after an install so that the agent
-loads the new skill.
+### Reading the final answer
+
+When Skilleto assesses a task or syncs skills, look for one decision in
+the final answer. This also applies when the agent chose Skilleto on its
+own. A routine task needs just one line.
+
+> Skilleto · NO_INSTALL — Existing tools covered the task.
+
+After a search, the report includes the mode, approximate pages used
+against the budget and an audit line for each candidate. For example,
+a review that could not verify the source might end like this.
+
+> Skilleto · BLOCK — full ~12/40 — The source revision could not be verified.
+>
+> Audit example-skill — unavailable (registry timed out)
+
+The other decisions are `REUSE_EXISTING`, `RECOMMEND` and `INSTALL_APPROVED`.
+Approval alone does not establish that the agent installed or loaded a
+skill. Check the reported install and activation status before using it.
 
 ## How it works
 

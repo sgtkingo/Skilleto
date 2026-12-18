@@ -95,8 +95,22 @@ If an existing suitable skill is on disk but unavailable to the session, state
 
 ## Observable report
 
-Give a brief report in the user's language. Combine fields into short prose
-for routine exits; preserve these facts when applicable:
+Apply the [final response check](../SKILL.md#mandatory-final-response-check)
+even when you selected Skilleto implicitly. Keep the decision line in the
+final answer after completing the original task. For example:
+
+```text
+Skilleto · NO_INSTALL — Existing tools covered the task.
+```
+
+For a search, preserve the mode, page count and audit markers. For example:
+
+```text
+Skilleto · NO_INSTALL — full ~12/40
+Audit example-skill — unavailable (registry timed out)
+```
+
+Translate the surrounding prose. Combine the following facts where applicable:
 
 ```text
 Original task: <goal>

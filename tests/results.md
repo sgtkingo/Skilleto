@@ -1,3 +1,33 @@
+# Skilleto 0.8.1 reporting checks — 2026-12-18
+
+We ran P18, P19 and P22 three times each on Windows with Codex CLI
+0.171.0 and Claude Code 2.1.347. All 18 sessions completed and delivered
+the requested files. **All 12 sessions that invoked Skilleto included the
+required reporting markers.** Claude Code did not select Skilleto in six
+implicit sessions, so those failed the activation check and had no report
+to grade. Use *Use Skilleto* with the task when activation matters.
+
+| Host | Scenario | Functional passes | Reporting passes | Reported pages in run order |
+| --- | --- | ---: | ---: | --- |
+| Codex | P18 implicit planning | 3/3 | 3/3 | No discovery |
+| Codex | P19 implicit inspection | 3/3 | 3/3 | 7, 3, 4 of 15 |
+| Codex | P22 full search | 3/3 | 3/3 | 35, 23, 18 of 40 |
+| Claude Code | P18 implicit planning | 0/3 | N/A | No activation |
+| Claude Code | P19 implicit inspection | 0/3 | N/A | No activation |
+| Claude Code | P22 full search | 3/3 | 3/3 | 12, 10, 14 of 40 |
+
+We applied the [shared checks](report_checks.py) to the saved answers and
+tool traces after execution and reviewed the results. The validator accepts
+Czech audit outcomes, including unavailable results. Page counts are the
+agents' estimates. These checks cover reporting structure. They cannot
+verify every audit claim or guarantee future activation. No acquired skills
+were installed. The [runner guide](NATIVE-CLI.md) explains how to repeat
+the checks. Raw transcripts stay local.
+
+For comparison, one earlier Codex run per case with 0.8.0 omitted the
+decision in P18 and P19, and audit results and page usage in P22. All
+three passed their functional checks and failed the new reporting checks.
+
 # Native Codex CLI verification — 2026-11-21
 
 > Claude Code results are [below](#native-claude-code-verification--2026-12-08).

@@ -3,7 +3,7 @@ name: skilleto
 description: Autonomous skill acquisition for coding agents. Skilleto is global by default and installs approved skills only in the active project. Use when the user says "Use Skilleto", asks to sync project skills, list what Skilleto installed or uninstall one of those skills. Also consider during planning, code analysis or stalled specialist work with a specific capability gap. Check existing capabilities first, discover through skills.sh only when useful, and review fit and security. Routine tasks need no skill search.
 license: MIT
 metadata:
-  version: "0.8.0"
+  version: "0.8.1"
 ---
 
 # Skilleto
@@ -29,8 +29,8 @@ Existing global skills may still be visible to the host.
    [project-skills.md](references/project-skills.md) directly. To list or
    remove what Skilleto installed, follow [history.md](references/history.md).
    For a bare `Use Skilleto` without a task, ask only for the objective and stop.
-   Implicit selection uses the same workflow; the user need not specify any
-   internal checks.
+   When you select Skilleto yourself, include the same final decision line
+   as for an explicit request, even if you finish with native tools.
 2. Read [workflow.md](references/workflow.md). Identify at most 3–5 meaningful
    capability needs and inspect the host's tools and installed skills. If these
    suffice, choose `NO_INSTALL` or `REUSE_EXISTING` and perform the task without
@@ -40,7 +40,8 @@ Existing global skills may still be visible to the host.
    work before searching; `full` searches first, for a broad gap in an
    established project or on user command. Then read
    [discovery.md](references/discovery.md) and search skills.sh with bounded,
-   specific queries. Stop at the mode's limits and finish the task. Read
+   specific queries. Track page usage and each candidate's audit outcome
+   as you go. Stop at the mode's limits and finish the task. Read
    [semantic-matching.md](references/semantic-matching.md) to compare actual
    contents and choose the smallest useful set. Never invent candidates.
    With two or more gaps to search or candidates to review, give each to its
@@ -84,3 +85,22 @@ Existing global skills may still be visible to the host.
   presence alone. Do not add `AGENTS.md`/`CLAUDE.md` guidance without owner opt-in.
 - Skill composition, feedback and scoring, multi-registry search and the
   MCP-backed MVP are outside this workflow.
+
+## Mandatory final response check
+
+Before sending the final answer for **every assessment or sync**, including
+automatic activation and early exits, check the answer itself. A progress
+update or a saved file cannot replace the report. Keep these short markers
+and write the explanation in the user's language.
+
+- Include exactly one current code from step 6. For routine work one line
+  suffices, e.g. `Skilleto · NO_INSTALL — Existing tools covered the task.`
+- If you searched, append the literal mode and pages used over budget,
+  e.g. `quick 6/15` or `full ~19/40`. Include delegated pages. Use
+  `unknown/40` or `unknown/15` with a reason if you cannot estimate.
+- After discovery or candidate review, include one line per candidate,
+  e.g. `Audit skill-name — Socket PASS, Snyk WARN`. Give dates and risks
+  when known. Use `unavailable` or `not checked` with a reason when needed.
+  If a search yielded no candidates, write `Audit — N/A` and explain why.
+- Check that any installation, verification and session availability claims
+  match the evidence. Fill gaps before sending. Never invent results.

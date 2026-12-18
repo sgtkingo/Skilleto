@@ -18,6 +18,8 @@ import tempfile
 import time
 import uuid
 
+from report_checks import grade
+
 
 REPO = Path(__file__).resolve().parents[1]
 SKILL = REPO / "skills/skilleto"
@@ -211,7 +213,7 @@ def snapshot(project):
     return result
 
 
-def prepare(lab_parent=None):
+def prepare(lab_parent=None, repeat=1):
     lab_parent = lab_parent.resolve() if lab_parent else Path(tempfile.gettempdir())
     lab_parent.mkdir(parents=True, exist_ok=True)
     # On Windows mkdtemp(mode=0700) restricts access to the sandbox account.
@@ -222,7 +224,11 @@ def prepare(lab_parent=None):
     stamp = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%d-%H%M%S")
     output = REPO / "tests/runs" / ("native-cli-" + stamp)
     output.mkdir(parents=True, exist_ok=False)
-    cases = specs()
+    cases = {
+        base if repeat == 1 else f"{base}-r{index}": {"base": base, **spec}
+        for base, spec in specs().items()
+        for index in range(1, repeat + 1)
+    }
     for name, spec in cases.items():
         project = lab / name
         shutil.copytree(SKILL, project / ".agents/skills/skilleto")
@@ -232,7 +238,7 @@ def prepare(lab_parent=None):
         case_output.mkdir()
         dump(case_output / "case.json", {k: v for k, v in spec.items() if k != "files"})
         dump(case_output / "before.json", snapshot(project))
-    meta = {"lab_root": str(lab), "output_dir": str(output), "repo_root": str(REPO), "cases": list(cases)}
+    meta = {"host": "codex", "repeat": repeat, "lab_root": str(lab), "output_dir": str(output), "repo_root": str(REPO), "cases": list(cases)}
     dump(output / "lab.json", meta)
     print(json.dumps(meta), flush=True)
     return output
@@ -316,6 +322,7 @@ def execute(output, name, timeout):
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(file, target)
     result = {"case": name, "scenarios": case["scenarios"], "project": str(project), "turns": turns, "delta": delta, "status": "EXECUTED" if all(t["exit_code"] == 0 and not t["timed_out"] for t in turns) and len(turns) == (2 if "followup" in case else 1) else "INCOMPLETE", "grading": "Execution status only; inspect transcripts and artifacts before assigning behavioral PASS/FAIL."}
+    result["checks"] = grade(destination, result)
     dump(destination / "run.json", result)
     return result
 
@@ -327,11 +334,14 @@ def main():
     parser.add_argument("--output", type=Path)
     parser.add_argument("--lab-parent", type=Path, help="Shared parent visible to both sandboxed and native host processes")
     parser.add_argument("--cases", nargs="+")
+    parser.add_argument("--repeat", type=int, default=1, help="prepare isolated copies named <case>-rN")
     parser.add_argument("--workers", type=int, choices=[1, 2, 3], default=1)
     parser.add_argument("--timeout", type=int, default=180)
     options = parser.parse_args()
     if options.action == "prepare":
-        prepare(options.lab_parent)
+        if options.repeat < 1:
+            parser.error("--repeat must be positive")
+        prepare(options.lab_parent, options.repeat)
         return
     if not options.output:
         parser.error("run requires --output pointing to a prepared lab record")
@@ -344,7 +354,8 @@ def main():
         futures = [pool.submit(execute, output, name, options.timeout) for name in names]
         for future in concurrent.futures.as_completed(futures):
             result = future.result()
-            print(json.dumps({"completed": result["case"], "status": result["status"], "delta": result["delta"]}), flush=True)
+            print(json.dumps({"completed": result["case"], "status": result["status"], "delta": result["delta"],
+                              "checks": result["checks"]}), flush=True)
 
 
 if __name__ == "__main__":

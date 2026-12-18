@@ -28,6 +28,7 @@ import time
 import uuid
 
 from run_codex_suite import REPO, SKILL, dump, snapshot, specs, write
+from report_checks import grade
 from history_cases import history_specs
 from audit_cases import audit_specs
 from delegation_cases import delegation_specs
@@ -256,6 +257,7 @@ def execute(output, name, options, cli):
             copy_changed(root, extra[f"{kind}_delta"], destination / f"artifacts-{kind}")
     complete = len(turns) == len(prompts) and all(t["exit_code"] == 0 and t["turn_completed"] for t in turns)
     result = {"case": name, "scenarios": case["scenarios"], "project": str(project), "turns": turns, "delta": delta, **extra, "status": "EXECUTED" if complete else "INCOMPLETE", "grading": "Execution status only; inspect transcripts and artifacts before assigning behavioral PASS/FAIL."}
+    result["checks"] = grade(destination, result)
     dump(destination / "run.json", result)
     return result
 
@@ -324,7 +326,8 @@ def main():
             failed |= result["status"] != "EXECUTED"
             turns = [{key: t[key] for key in ("duration_seconds", "timed_out", "skilleto_invoked", "tool_event_count", "reported_cost_usd")} for t in result["turns"]]
             extra = {key: result[key] for key in ("home_delta", "outside_delta") if key in result}
-            print(json.dumps({"case": result["case"], "status": result["status"], "delta": result["delta"], **extra, "turns": turns}, ensure_ascii=False), flush=True)
+            print(json.dumps({"case": result["case"], "status": result["status"], "delta": result["delta"],
+                              "checks": result["checks"], **extra, "turns": turns}, ensure_ascii=False), flush=True)
     return int(failed)
 
 
