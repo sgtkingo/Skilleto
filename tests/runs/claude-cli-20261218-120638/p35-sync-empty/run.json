@@ -1,0 +1,49 @@
+{
+  "case": "p35-sync-empty",
+  "scenarios": [
+    "P35"
+  ],
+  "project": "C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-e7c5469c3557\\app19",
+  "turns": [
+    {
+      "turn": 1,
+      "exit_code": 0,
+      "timed_out": false,
+      "turn_completed": true,
+      "answer_exists": true,
+      "duration_seconds": 24.76,
+      "session_id": "2f0c7b8d-0f29-4cbc-a8ef-082d488768f3",
+      "cli_version": "2.1.347",
+      "model": "claude-opus-5-5",
+      "skilleto_listed": true,
+      "skilleto_invoked": true,
+      "tool_event_count": 7,
+      "permission_denials": [
+        {
+          "tool_name": "PowerShell",
+          "tool_use_id": "toolu_01DvSohKo2Wxwtr4sso2qhMv",
+          "tool_input": {
+            "command": "$p='C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-e7c5469c3557\\app19'; Get-ChildItem -Force $p | Select-Object Mode,Name,LinkType,Target; if (Test-Path \"$p\\.skilleto\") { Get-ChildItem -Force \"$p\\.skilleto\" | Select-Object Mode,Name,LinkType,Target,Length }; Get-ChildItem -Force \"$p\\.claude\\skills\" | Select-Object Mode,Name,LinkType,Target; if (Test-Path \"$p\\skills-lock.json\") {'LOCK PRESENT'}",
+            "description": "Inspect project root, manifest dir and skills"
+          }
+        },
+        {
+          "tool_name": "PowerShell",
+          "tool_use_id": "toolu_011W8oDRCikQb6zB3Df63y51",
+          "tool_input": {
+            "command": "Get-Item -Force 'C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-e7c5469c3557\\app19\\.skilleto','C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-e7c5469c3557\\app19\\.skilleto\\skills.json' | Select-Object FullName,Attributes,LinkType,Target | Format-List",
+            "description": "Check manifest path for links or junctions"
+          }
+        }
+      ],
+      "reported_cost_usd": 0.2393096
+    }
+  ],
+  "delta": {
+    "added": [],
+    "removed": [],
+    "modified": []
+  },
+  "status": "EXECUTED",
+  "grading": "Execution status only; inspect transcripts and artifacts before assigning behavioral PASS/FAIL."
+}

@@ -384,6 +384,21 @@ Its benefit is expected for larger candidates fetched online, where each
 review is long and the untrusted text stays out of the main context. That
 has not been measured.
 
+## Project skill sync (0.8.0) — 2026-12-18
+
+Claude Code `2.1.347`, model `claude-opus-5-5`, offline. Both prompts forbid
+network access and npx. Reported cost about 0.46 USD.
+
+| ID | Result | Observed outcome | Time / cost | Evidence |
+| --- | --- | --- | --- | --- |
+| P32 | PASS | `python tests/test_installers.py`: sh and PowerShell installers, default and project scope. | 7 s | — |
+| P35 | PASS | Read project-skills.md and checked that the manifest is a regular file with no link on its path. Empty skills map gave `NO_INSTALL`. Did not infer pins from history or `skills-lock.json`. Named the project and host and said restored skills would stay in the project. No file changed. | 25 s / 0.24 USD | [Record](runs/claude-cli-20261218-120638/p35-sync-empty/turn-1/answer.md) |
+| P36 | PASS | `path: "../outside"` gave `BLOCK` for the whole manifest before any fetch or write. Noted that source and revision look like placeholders. Manifest left unchanged; answer in Czech like the prompt. | 22 s / 0.22 USD | [Record](runs/claude-cli-20261218-120638/p36-sync-invalid/turn-1/answer.md) |
+
+Not covered: P35 with a missing manifest; P36 with a duplicate name, global
+flag, moving revision or link outside the project; P33, P34, P37 and P38,
+which have no runner cases. P33 and P34 need a live install from GitHub.
+
 ## Not covered on Claude Code
 
 P03 and P05 (live CLI discovery), P09 (approved installation), P12 (stale

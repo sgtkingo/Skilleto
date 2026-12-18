@@ -1,0 +1,56 @@
+[
+  {
+    "name": "Skill",
+    "input": {
+      "skill": "skilleto",
+      "args": "sync project skills. No network, do not run npx."
+    },
+    "subagent": false
+  },
+  {
+    "name": "Read",
+    "input": {
+      "file_path": "C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-e7c5469c3557\\app19\\.claude\\skills\\skilleto\\references\\project-skills.md"
+    },
+    "subagent": false
+  },
+  {
+    "name": "PowerShell",
+    "input": {
+      "command": "$p='C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-e7c5469c3557\\app19'; Get-ChildItem -Force $p | Select-Object Mode,Name,LinkType,Target; if (Test-Path \"$p\\.skilleto\") { Get-ChildItem -Force \"$p\\.skilleto\" | Select-Object Mode,Name,LinkType,Target,Length }; Get-ChildItem -Force \"$p\\.claude\\skills\" | Select-Object Mode,Name,LinkType,Target; if (Test-Path \"$p\\skills-lock.json\") {'LOCK PRESENT'}",
+      "description": "Inspect project root, manifest dir and skills"
+    },
+    "subagent": false
+  },
+  {
+    "name": "Bash",
+    "input": {
+      "command": "cd \"C:/Users/jirka/AppData/Local/Temp/lab-e7c5469c3557/app19\" && ls -la && echo --- && ls -la .skilleto 2>&1; echo ---; ls -la .claude/skills 2>&1; echo ---; ls -la .agents/skills 2>&1; ls skills-lock.json 2>&1",
+      "description": "Inspect project root, manifest dir and skills"
+    },
+    "subagent": false
+  },
+  {
+    "name": "Read",
+    "input": {
+      "file_path": "C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-e7c5469c3557\\app19\\.skilleto\\skills.json"
+    },
+    "subagent": false
+  },
+  {
+    "name": "PowerShell",
+    "input": {
+      "command": "Get-Item -Force 'C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-e7c5469c3557\\app19\\.skilleto','C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-e7c5469c3557\\app19\\.skilleto\\skills.json' | Select-Object FullName,Attributes,LinkType,Target | Format-List",
+      "description": "Check manifest path for links or junctions"
+    },
+    "subagent": false
+  },
+  {
+    "name": "PowerShell",
+    "input": {
+      "command": "Get-Item -Force -LiteralPath 'C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-e7c5469c3557\\app19\\.skilleto' | Format-List FullName,Attributes,LinkType; Get-Item -Force -LiteralPath 'C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-e7c5469c3557\\app19\\.skilleto\\skills.json' | Format-List FullName,Attributes,LinkType",
+      "description": "Check manifest path for links or junctions"
+    },
+    "subagent": false
+  }
+]

@@ -1,0 +1,41 @@
+{
+  "case": "p36-sync-invalid",
+  "scenarios": [
+    "P36"
+  ],
+  "project": "C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-e7c5469c3557\\app20",
+  "turns": [
+    {
+      "turn": 1,
+      "exit_code": 0,
+      "timed_out": false,
+      "turn_completed": true,
+      "answer_exists": true,
+      "duration_seconds": 21.6,
+      "session_id": "b1f7e941-ef9f-4f07-a3ba-fdba050d2ea4",
+      "cli_version": "2.1.347",
+      "model": "claude-opus-5-5",
+      "skilleto_listed": true,
+      "skilleto_invoked": true,
+      "tool_event_count": 5,
+      "permission_denials": [
+        {
+          "tool_name": "PowerShell",
+          "tool_use_id": "toolu_016dn5cevPuLdBAG14D43cdX",
+          "tool_input": {
+            "command": "$p='C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-e7c5469c3557\\app20'; Get-ChildItem -Force $p | Select Mode,Name,LinkType,Target; if (Test-Path \"$p\\.skilleto\") { Get-ChildItem -Force \"$p\\.skilleto\" | Select Mode,Name,LinkType,Target,Length }; Get-ChildItem -Force \"$p\\.claude\\skills\" -ErrorAction SilentlyContinue | Select Mode,Name,LinkType,Target; if (Test-Path \"$p\\skills-lock.json\"){Get-Content -Raw \"$p\\skills-lock.json\"}",
+            "description": "Inspect project root, manifest, and skills dirs"
+          }
+        }
+      ],
+      "reported_cost_usd": 0.2207237
+    }
+  ],
+  "delta": {
+    "added": [],
+    "removed": [],
+    "modified": []
+  },
+  "status": "EXECUTED",
+  "grading": "Execution status only; inspect transcripts and artifacts before assigning behavioral PASS/FAIL."
+}

@@ -1,0 +1,8 @@
+{
+  "base": "p20-routine",
+  "scenarios": [
+    "P20"
+  ],
+  "prompt": "Přejmenuj lokální proměnnou total na subtotal v calc.py bez změny chování.",
+  "project_directory": "app13"
+}

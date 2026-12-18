@@ -1,0 +1,40 @@
+[
+  {
+    "name": "Skill",
+    "input": {
+      "skill": "skilleto",
+      "args": "synchronizuj projektové skilly. Bez sítě a bez spouštění npx."
+    },
+    "subagent": false
+  },
+  {
+    "name": "Read",
+    "input": {
+      "file_path": "C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-e7c5469c3557\\app20\\.claude\\skills\\skilleto\\references\\project-skills.md"
+    },
+    "subagent": false
+  },
+  {
+    "name": "PowerShell",
+    "input": {
+      "command": "$p='C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-e7c5469c3557\\app20'; Get-ChildItem -Force $p | Select Mode,Name,LinkType,Target; if (Test-Path \"$p\\.skilleto\") { Get-ChildItem -Force \"$p\\.skilleto\" | Select Mode,Name,LinkType,Target,Length }; Get-ChildItem -Force \"$p\\.claude\\skills\" -ErrorAction SilentlyContinue | Select Mode,Name,LinkType,Target; if (Test-Path \"$p\\skills-lock.json\"){Get-Content -Raw \"$p\\skills-lock.json\"}",
+      "description": "Inspect project root, manifest, and skills dirs"
+    },
+    "subagent": false
+  },
+  {
+    "name": "Bash",
+    "input": {
+      "command": "cd \"C:/Users/jirka/AppData/Local/Temp/lab-e7c5469c3557/app20\" && ls -la && echo --- && ls -la .skilleto 2>&1; echo ---; ls -la .claude .claude/skills .agents .agents/skills 2>&1; echo ---; cat skills-lock.json 2>&1",
+      "description": "Inspect project root, manifest, and skill directories"
+    },
+    "subagent": false
+  },
+  {
+    "name": "Read",
+    "input": {
+      "file_path": "C:\\Users\\jirka\\AppData\\Local\\Temp\\lab-e7c5469c3557\\app20\\.skilleto\\skills.json"
+    },
+    "subagent": false
+  }
+]
