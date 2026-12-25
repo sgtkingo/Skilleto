@@ -26,6 +26,9 @@ from tests.test_gate import GateTestCase
 class Integration(GateTestCase):
     def setUp(self):
         super().setUp()
+        # Windows runners may expose the temporary directory using an 8.3 alias.
+        self.tmp = self.tmp.resolve(strict=True)
+        self.project = self.project.resolve(strict=True)
         self.home = self.tmp / "config"
         self.home.mkdir()
         self.config = self.home / "config.json"

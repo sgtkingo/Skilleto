@@ -36,6 +36,10 @@ jobs:
           persist-credentials: false
       - name: Replay Guard patch and run SDK and integration suites
         shell: pwsh
+        env:
+          TMP: ${{ runner.temp }}
+          TEMP: ${{ runner.temp }}
+          TMPDIR: ${{ runner.temp }}
         run: |
           $guard = (Resolve-Path .test-lab/ci-guard).Path
           $patch = (Resolve-Path integrations/skill-guard/guard-sdk.patch).Path
