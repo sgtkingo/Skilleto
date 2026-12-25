@@ -1,24 +1,29 @@
 # Skilleto 0.10.0 SDK and Guard prototype — 2026-12-25
 
-**45 tests passed** on Windows with Python 3.12.12. This includes 23
-installer and reporting checks, 14 [SDK tests](test_sdk.py) and eight
+**59 tests passed** on Windows with Python 3.12.12 and real SkillSpector
+2.13.9 enabled. This includes 23 installer and reporting checks, 14
+[SDK tests](test_sdk.py) and 22
 [integration tests](test_guard_integration.py). The [development patch](../integrations/skill-guard/README.md)
 was applied to a clean checkout of Guard `f023d29c3e99b98a6b81cce7b17d143efa913caa`.
-The targeted upstream run reported 97 tests and six skipped checks related
-to missing Windows symlink privileges and POSIX FIFO support.
+The resulting tree matched Guard commit `8a80f0f`. Of 158 targeted Guard tests,
+152 passed and six were skipped for Windows symlink privileges and POSIX
+FIFO support. The [review notes](../integrations/skill-guard/REVIEW.md)
+also document limitations of a broader Windows run.
 
 | Area | Observed |
 | --- | --- |
 | SDK | User-only policy, registry priority and independent switches, v1 compatibility, refusal on invalid data, missing providers or unapproved changes |
 | Scanner | Real NVIDIA SkillSpector 2.13.9 at `9af01233e8f77a83c230829787e243e56d5c24e7`. Tested Guard and passive use, PASS, REVIEW, BLOCK and Skilleto's stricter HIGH rule |
 | Install | Real Guard CLI parser and engine with local GitHub archives and skills.sh responses. Both hosts in one temporary project, independent locks, checked pin and both histories |
-| Recovery | Verified edited archive, policy change and restart, lock tampering, concurrent edit, simulated lock-save failure, refusal of repeated removal, new install from pin |
+| Recovery | Verified edited archive, interruptions before and after commit, missing history lines, missing directories, pin failure, simultaneous recovery, original evidence after upgrade and refusal of changed archives |
+| Approval | Rejected changed findings with the same verdict, a modified sibling during staging, an old adapter, and an altered lock during approval |
 | Launcher | Invoked the patched `bin/skill-gate` in an isolated Python subprocess for listing and managed removal |
 
 These are local integration results. Live GitHub acquisition of a candidate,
 live registry responses, actual Codex and Claude Code sessions, hooks, POSIX
-execution and process crashes during multi-file writes remain unverified in
-this run. The older setup tests below describe the published release.
+execution and abrupt power loss remain unverified in this local run.
+Interruptions were injected at specific write boundaries. The older setup
+tests below describe the published release.
 
 # Skilleto 0.9.0 optional security tools — 2026-12-25
 

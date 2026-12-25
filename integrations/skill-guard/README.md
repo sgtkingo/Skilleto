@@ -1,12 +1,12 @@
 # Guard provider for the Skilleto SDK
 
 Start with the [PR handoff for the Guard maintainer](PR-HANDOFF.md) and
-[technical review](REVIEW.md). The current draft has open merge blockers.
+[technical review](REVIEW.md). The draft includes fixes from both rounds.
 
-This is a local development patch for [MilJav11/skilleto-guard](https://github.com/MilJav11/skilleto-guard/tree/f023d29c3e99b98a6b81cce7b17d143efa913caa)
+This is a development patch for [MilJav11/skilleto-guard](https://github.com/MilJav11/skilleto-guard/tree/f023d29c3e99b98a6b81cce7b17d143efa913caa)
 in response to [Skilleto issue 2](https://github.com/sgtkingo/Skilleto/issues/2).
-It targets commit `f023d29c3e99b98a6b81cce7b17d143efa913caa`. It has not
-been submitted or released. The regular `--with-guard` switch remains on the
+It targets commit `f023d29c3e99b98a6b81cce7b17d143efa913caa`. The proposed
+provider is unreleased. The regular `--with-guard` switch remains on the
 published Guard 0.1.3. Never apply this patch to an installed runtime.
 
 ## Reproduce the checkout
@@ -43,7 +43,7 @@ $env:SKILLETO_GUARD_SOURCE = $guard
 python tests/test_guard_integration.py -v
 Push-Location -LiteralPath $guard
 try {
-    python -m unittest tests.test_project_hosts tests.test_cli.CliTest tests.test_cli.RealIoTest tests.test_cli.LauncherTest tests.test_gate.CheckTest tests.test_gate.InstallTest tests.test_gate.NameCollisionTest tests.test_gate.UninstallAuditTest tests.test_gate.RepoPathGateTest tests.test_scanner_pin
+    python -m unittest tests.test_project_hosts tests.test_cli.CliTest tests.test_cli.RealIoTest tests.test_cli.LauncherTest tests.test_gate.CheckTest tests.test_gate.InstallTest tests.test_gate.NameCollisionTest tests.test_gate.UninstallAuditTest tests.test_gate.RepoPathGateTest tests.test_scanner_pin tests.test_state tests.test_radar_discover.InstalledAndSelectTest tests.test_repo_layout tests.test_scanners.ParseTest tests.test_claude_hook.ProtectedPathBashTest tests.test_claude_hook.FileToolTest
 } finally {
     Pop-Location
 }
@@ -103,9 +103,10 @@ CLI, including its legacy Claude workflow, has no dependency on Skilleto.
 | Operation | Behavior |
 | --- | --- |
 | Check | The provider validates source, full SHA, directory, name, quarantine hash, proof, verdict, findings and pinned scanner. Guard always rechecks before writing. |
-| Install | Explicit `--host` and `--expected-verdict` require a fresh project copy, a complete scan and no overrides. The copy is staged and verified before promotion. |
-| Project lock | Codex uses `codex:<name>` for `.agents/skills/<name>`. Claude Code keeps `<name>` for `.claude/skills/<name>`. An identical managed peer may coexist. |
+| Install | Explicit `--host`, `--expected-verdict` and `--expected-findings` require a fresh project copy, a complete scan and no overrides. The SDK supplies a matching `--install-id`. |
+| Project lock | Codex uses `codex:<name>` for `.agents/skills/<name>`. Claude Code keeps `<name>` for `.claude/skills/<name>`. An identical managed peer may coexist. Older clients reject the entire v2 lock. `.skill-gate.write.lock` coordinates writers across caches. |
 | Uninstall | The caller supplies the approved current tree, lock entry digest, archive ID and recovery mode. Guard compares them under its lock, preserves edits and removes only the selected entry. Legacy removal cannot delete managed entries. |
+| Recovery | Use [SDK recovery](../../sdk/README.md#guard-operation-recovery) for interrupted commits, partial histories or a verified missing directory. Report committed ledger and pin warnings. |
 | Windows | The prototype uses a platform file lock, verifies virtual environment metadata and captures scanner JSON stdout on Windows. The existing hook adapter remains Claude-specific. |
 
 Both recovery modes move the current tree to a unique project archive.

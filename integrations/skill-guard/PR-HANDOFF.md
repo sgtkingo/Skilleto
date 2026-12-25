@@ -1,73 +1,83 @@
-# Draft PR for skilleto-guard · Support project installs for Codex and Claude Code
+# Project installs for Codex and Claude Code
 
-**For MilJav11 · Design feedback requested · Changes required before merge**
+**Draft for MilJav11** · Related to [Skilleto #2](https://github.com/sgtkingo/Skilleto/issues/2)
 
-Thanks for proposing the integration in [Skilleto #2](https://github.com/sgtkingo/Skilleto/issues/2). You pointed out that Claude Code hooks can correctly reject Skilleto's installer and its attempts to remove or restore files. A separate install can also show up as untracked in Guard. We want Guard to own every write it authorizes, including removal.
+Your issue describes a conflict between two installers. When Skilleto copies
+a skill itself, Guard's hooks may reject the write or Guard may see an
+untracked copy. Removing that copy can hit the same conflict. This PR gives
+Guard ownership of the entire project operation, from the first check to
+archiving the user's last edit. Skilleto supplies the candidate, review,
+consent and installation history.
 
-Your original Markdown proposal covers the basic handoff to the existing Claude Code CLI. **We'd like your feedback on adding an explicit project host to Guard.** That would let Skilleto use the same check, approval and install flow for Codex. The prototype also explores archiving edited files and running on Windows. Those pieces can be reviewed and released separately.
+**The main design decision is whether Guard should expose an explicit
+project host and maintain independent lock entries for both agents.**
+The proposed CLI works on its own. We can keep the optional Python adapter
+on the Skilleto side if you prefer to maintain only the CLI contract.
 
-**Review target** · [MilJav11/skilleto-guard at f023d29](https://github.com/MilJav11/skilleto-guard/tree/f023d29c3e99b98a6b81cce7b17d143efa913caa) with the [proposed patch](guard-sdk.patch). This is a local draft. The released Guard 0.1.3 and Skilleto's regular `--with-guard` installer are unchanged.
+## An example to review
 
-## What a user gains
+A team wants the same pinned skill, `clean`, in one checkout. Both users
+approve the same source, revision and content. Guard installs two copies.
 
-Imagine a team using Codex and Claude Code in one checkout. Both need the same reviewed skill, `clean`. Each host can install its own copy from the same commit, with its own approval. Guard can list and audit both.
-
-| Host | Project directory | Proposed key in `skill-gate.lock.json` |
+| Selected host | Directory | Key in `skill-gate.lock.json` |
 | --- | --- | --- |
-| Codex | `.agents/skills/clean` | `codex:clean` |
-| Claude Code | `.claude/skills/clean` | `clean` |
+| `codex` | `.agents/skills/clean` | `codex:clean` |
+| `claude-code` | `.claude/skills/clean` | `clean` |
 
-If someone adds notes to the Codex copy and then removes it, Guard archives the current directory, including the notes. The Claude copy stays installed. Skilleto retains the shared revision pin so the team can request a fresh, reviewed install later. Personal edits remain in the archive.
+Someone adds notes to the Codex copy. On removal, Guard checks the approved
+current hash and archives that directory, including the notes. Only the Codex
+key is removed. Claude's copy stays active. The shared Skilleto pin remains
+available for a fresh, reviewed install. The notes stay in the archive.
 
-The second copy is allowed only when the first is host-managed and its source, revision, skill path and actual content match. A legacy copy, a modified peer or an occupied destination stops the operation.
+## What changes in Guard
 
-## Where the responsibilities sit
+1. **Check and approval.** `check` returns a digest of the findings. After
+   approval, `install` rechecks the token, scanner, verdict and findings,
+   including their locations and messages. A different finding needs a new
+   review even if the verdict is still REVIEW. The explicit route rejects
+   overrides, occupied targets, incomplete scans and a modified peer.
+2. **Project writes.** `--host` selects a project directory. A staged tree
+   is verified before promotion. The project lock records the install ID.
+   `.skill-gate.write.lock` coordinates writers across caches. An interrupted
+   lock save cannot justify deleting a directory that may contain user edits.
+3. **Removal.** `backup` verifies a temporary copy first. Both modes rename
+   the current tree to `.skilleto/backups/<id>-<name>` on the same filesystem.
+   Only the rename is atomic. If the target was already missing, a separate
+   `--forget-missing` operation can close its verified record without deleting
+   files. Ledger failures after commit produce explicit warnings.
+4. **Compatibility.** Omitting `--host` preserves the Claude workflow.
+   Use full flags, including `--scope` and `--project`. Old clients reject
+   **all entries** in a project with a v2 lock, including legacy ones.
+   Upgrade all writers before opting in. The last managed removal restores
+   v1. The change adds no Codex hooks and leaves the POSIX installer intact.
 
-1. **Skilleto selects the route.** The default is `passive_local`. The user explicitly selects `skill_guard`. Finding an executable on PATH cannot opt a user in. Skilleto still reviews source, applies configured registry audits and obtains consent. A missing or failed Guard stops this route.
-2. **Guard checks the exact candidate.** Guard resolves the pinned source, quarantines it, runs its rules and SkillSpector, and returns JSON. Skilleto validates the identity, tree, scanner and verdict. It reuses that scanner evidence. Either side can block. An unresolved REVIEW stops the install.
-3. **Guard writes after approval.** The adapter supplies the selected host, project, proof and expected verdict. Guard repeats the check before promoting the staged copy. The explicit host route disallows overrides, replacements and user scope. Host permission prompts still apply. The patch adds no Codex hooks.
-4. **Each side keeps its records.** Guard owns the project lock and `skills-ledger.md`. Skilleto owns its optional project pin and both histories. On removal, Skilleto looks up the original writer even if the user has since changed the default provider.
+## What stays in Skilleto
 
-The SDK adapter is an optional Python module. Guard's CLI can run without the SDK. The portable Skilleto skill remains Markdown-only. We can maintain the adapter on the Skilleto side if you prefer a CLI-only boundary in Guard.
+`passive_local` remains the default. Selecting `skill_guard` is explicit.
+The host performs its own source review, configured registry checks and
+consent. It reuses Guard's pinned SkillSpector evidence. The SDK keeps
+the original receipt and private pending operation so an interrupted call
+can be reconciled without repeating a write. Changing the default provider
+does not transfer ownership of existing installs.
 
-## What to inspect in the patch
+The regular `--with-guard` switch still installs published Guard 0.1.3.
+This proposal needs the matching development adapter and CLI. The portable
+Skilleto skill stays Markdown-only.
 
-| Guard files | Review focus |
+## Suggested review order
+
+| Guard files | Decision to check |
 | --- | --- |
-| `skill_gate/cli.py`, `state.py`, `gate.py` | Project-only `--host`, lock keys, collision checks, `--expected-verdict` and staged installation |
-| `skill_gate/gate.py`, especially `_archive_project` | Compare the approved tree and lock entry under Guard's lock. Move the current directory to `.skilleto/backups/<id>-<name>` and remove only its key |
-| `skill_gate/skilleto_plugin.py` | Optional provider, CLI result checks and handoff to Skilleto SDK v1 |
-| `bin/skill-gate`, `realio.py`, `scanner_pin.py`, `state.py` | Windows path handling, scanner JSON capture, virtual environment metadata and file locking |
-| `tests/test_project_hosts.py` | Independent copies, refused writes, changed files, lock-save rollback and archive conflicts |
+| `docs/project-hosts.md`, `skill_gate/cli.py`, `skill_gate/state.py` | Are the host flags, lock migration and project-wide coordination acceptable? |
+| `skill_gate/gate.py`, `tests/test_project_hosts.py` | Do approval, staging, rollback and archive handling preserve the user's edits? |
+| `skill_gate/skilleto_plugin.py` | Should this optional SDK provider live here or in Skilleto? |
+| `skill_gate/realio.py`, `scanner_pin.py`, `bin/skill-gate` | Does the Windows engine fit the platforms you want to support? |
 
-Both recovery modes require a same-filesystem rename. `backup` first verifies a temporary copy. `atomic` skips that extra copy. **Only the directory rename is atomic.** The lock, ledger and Skilleto history are separate writes. Automatic restoration of an older copy is outside this proposal.
+## Reproduce the review
 
-## What still needs work
-
-Claude Code's technical review recommended **request changes**. We reproduced the main failure cases with disposable fixtures. These are open items in this patch.
-
-| Priority | Observed behavior | Proposed resolution |
-| --- | --- | --- |
-| Before merge · both projects | Updating the adapter version or scanner pin makes a prior install fail ownership checks. | Preserve historical installer and scanner evidence. Validate compatible historical receipts separately from current policy for new installs. Test upgrades across both changes. |
-| Before merge · Guard | The new path checks refuse legacy user installs when a trusted data root is redirected. | Agree which base directories may be resolved once. Keep rejecting redirection below those bases and linked state files. Test on POSIX and Windows. |
-| Before merge · both projects | A ledger failure after a successful directory and lock update leaves SDK history inconsistent. An existing empty ledger also triggers this. | Report the committed state explicitly, preserve diagnostics and provide a way to reconcile the records without repeating the write. |
-| Before release · Guard | The previous CLI recognizes the new Claude entry under its old key and can proceed to recursive removal without archiving edits. | Choose a format or version older writers refuse. Test old and new clients against the same project before shipping. |
-| Before release · both projects | A missing directory or relocated checkout can leave an entry that prevents reinstallation. | Define an approved way to reconcile a missing entry without deleting files or trusting a path copied from another checkout. |
-
-The [technical review notes](REVIEW.md) distinguish reproduced cases, static findings and remaining test gaps.
-
-## How to evaluate it
-
-In a fresh Guard checkout at the base above, set `PATCH` to the absolute path of the supplied diff. With Python 3.12+, run the focused tests from the Guard repository root.
-
-```sh
-git apply --check "$PATCH"
-git apply "$PATCH"
-python3.12 -m unittest tests.test_project_hosts -v
-```
-
-These six tests use local fixtures and require neither the SDK nor a live scanner. For the cross-repository tests, see the [reproduction guide](README.md#run-tests). The Windows run passed all 45 Skilleto tests, including eight integration tests with the real pinned scanner available. The targeted Guard run reported 97 tests with six skips. GitHub archives and registry responses were local fixtures. Native agent sessions, hook enforcement and POSIX execution still need verification.
-
-## Suggested first decision
-
-Would you accept a small first PR for **explicit host selection, independent project records and their tests**? We'd agree on the lock format and safe handling by older clients first. We can then review archival and recovery, Windows support and the SDK adapter separately. This keeps the original Markdown integration available even if you prefer to take only the CLI changes.
+On the proposed Guard branch, run `python3.12 -m unittest tests.test_project_hosts -v`.
+The focused tests need neither the SDK nor a live scanner. For the SDK and
+real SkillSpector run, use the [reproduction guide](README.md#run-tests).
+The [review notes](REVIEW.md) identify both revisions, fixes, verification
+and remaining release checks. If you prefer incremental adoption, the
+host and lock contract is the first decision to settle.

@@ -1,60 +1,72 @@
-# Technical review of the Guard SDK patch
+# Technical review of the Guard SDK integration
 
-**Disposition · Request changes before merge**
-Reviewed on 2026-12-25 against Guard `f023d29c3e99b98a6b81cce7b17d143efa913caa`.
-The SHA-256 of [guard-sdk.patch](guard-sdk.patch) is
-`3571a1e24e786f8aa5250d0ca38dfad16ac74b5ee844e3e8b426856010b93733`.
+Two review rounds identified issues in the provider and its SDK consumer.
+The fixes below are ready for maintainer review. Neither reviewer has
+approved the final commits. This document records the verification done
+after their feedback.
 
-Claude Code 2.1.358 reviewed the diff, selected Guard sources, SDK contracts, configuration, core, state and cross-repository tests as text with tools disabled. The follow-up checks below were run separately in disposable Windows projects using Python 3.12.12. The reviewed implementation remains unchanged. See the [maintainer handoff](PR-HANDOFF.md) for scope and proposed sequencing.
+| Revision | Reference |
+| --- | --- |
+| Upstream Guard base | `f023d29c3e99b98a6b81cce7b17d143efa913caa` |
+| First development snapshots | Guard `6060dc3` and Skilleto `f61d3be` |
+| Revised Guard | `8a80f0f99fb37a8b31523f55c09be43558abf3db` |
+| SHA-256 of [guard-sdk.patch](guard-sdk.patch) | `4ef97b1df4c18f11a9764afc39b5320deb40b145916fc82b5248dd047bb6c35d` |
 
-## Findings checked against the implementation
+## First round
 
-### 1. High · Existing installs after an upgrade
+Claude Code reviewed the initial diff and selected sources as text. It
+requested changes. Follow-up checks used disposable project directories.
 
-**Reproduced independently for both changes.** Install a clean Codex fixture. Change only the provider version and call `Core.lookup`. The SDK reports an install record mismatch. Repeat from a fresh install and change only the expected scanner version. Guard rejects the historical scanner evidence. Neither case changes the files.
+| Concern | Revised behavior |
+| --- | --- |
+| Changing provider version or scanner pin invalidated earlier installs | Lookup and removal compare the original installer, scanner evidence, verdict and install ID. A narrow compatibility path handles v1 preview receipts. |
+| Approved redirected user directories were rejected | Canonicalize trusted roots. Reject redirected descendants and linked state files. Pass the physical cache path to the scanner. |
+| A ledger failure could mask a committed change | Record warnings, handle empty ledgers and verify the operation ID even when peers append. Never reinstall to repair metadata. |
+| Earlier clients could remove a managed Claude copy directly | A v2 lock makes older clients reject the entire project. Restore v1 after the last managed removal. |
+| A missing directory could block reinstall indefinitely | Require both histories, the original entry, an absent target and separate consent to forget metadata. Moved projects still require inspection. |
 
-- SDK `state.require_active` builds the expected event using the current writer version.
-- Guard `SkillGuard.verify` invokes `_identity` with the current scanner constant.
+## Second round
 
-Keep the historical version and scanner evidence in the receipt. Define compatible reader versions and verify the original evidence against both histories and the Guard lock. Keep current scanner requirements for fresh checks. Test a valid upgrade and a tampered receipt separately.
+Claude confirmed progress on all five items in its static review and asked
+for SDK recovery changes before merge. It also requested checks for adoption,
+historical receipts, scanner selection and interrupted writes. Codex reviewed
+the implementation independently and reproduced failures with local fixtures.
+It also requested changes. The final fixes address the following cases.
 
-### 2. High · Trusted roots and redirects
+| Failure | Fix and regression coverage |
+| --- | --- |
+| An active write could be reconciled twice | An OS lock excludes concurrent recovery. Pending event ownership is checked before replacement and removal. Replaying a verified event only fills missing history lines. |
+| An interruption could strand an intent | Classify uncommitted operations, verified commits, edits after commit and an archive with a surviving lock. Ask before closing or repairing records. |
+| Rollback could delete edits or undo a completed rename after lock replacement | Inspect lock state before rollback. Preserve promoted content in a recovery directory. Test an interrupt immediately after the lock save on both paths. |
+| Two caches could overwrite one project lock | Serialize project writers separately from cache activity. Verify the sibling and project lock again before promotion. |
+| An older adapter could commit an unrelated ID | Check protocol and capabilities before approval. Keep the current adapter for reading preview receipts. |
+| New findings could reuse the same REVIEW approval | Bind all finding fields to a digest and compare on recheck. Keep an independent copy of the removal approval evidence. |
+| Missing trailing LF or failed pin writes could obscure the outcome | Preserve the JSONL line boundary, store pin intent and surface `pin_unverified`. |
+| Adoption and scanner selection needed confirmation | Tests cover adoption of both hosts. The scanner runner uses the identified executable for both version and scan calls. |
 
-**Reproduced at the path-check level.** Pass a temporary data directory reached through a Windows junction to `gate._no_links`. The base function accepts the state paths. The patched function refuses them. The original module's POSIX-only `fcntl` import was stubbed for this comparison. A complete legacy POSIX run remains outstanding.
+## Verification and release limits
 
-Resolve approved roots consistently and retain descendant, hard-link and state-file checks. Confirm the intended policy for linked home and data directories with the maintainer. A stricter policy would need migration guidance.
+The [reproduction guide](README.md) runs against a clean checkout. Applying
+the exported patch reproduced the exact Git tree of the revised Guard commit.
+Windows tests exercised the actual parser and filesystem, local archive and
+registry fixtures, the real pinned scanner and an isolated launcher for
+listing and removal. The SDK wheel also imported in isolated Python.
+See [test results](../../tests/results.md) for counts and limitations.
 
-### 3. High · An error can follow a committed change
+A separate compatibility probe loaded the original Guard implementation
+against a managed Claude copy. Both installation and removal refused v2
+before backup or deletion. The lock bytes and edited file were unchanged.
+This Windows probe substituted the unavailable POSIX locking primitives.
 
-**Reproduced.** Inject an `OSError` at `skill_gate.gate.append_ledger` after `save_lock`. Inspect the target, project lock, archive and both SDK histories before retrying.
+A broader review-time Windows sample of 227 Guard tests had 12 failures,
+five errors and six skips. The same 17 failures and errors occurred on the
+pre-fix development snapshot. The affected tests assume POSIX paths, shell
+quoting, executable permissions or Windows symlink privileges. The focused
+checks do not establish full Windows support.
 
-| Operation | Files and Guard lock | SDK outcome |
-| --- | --- | --- |
-| Install | Target present, `codex:clean` recorded | Only a failed event. Lookup finds no active install. |
-| Remove | Target absent, key gone, archive preserved | Earlier install remains active plus a failed event. Lookup cannot verify the lock. |
-
-A second reproduction starts with a zero-byte `skills-ledger.md`. `append_ledger` writes the header only for an absent file. `SkillGuard._verify_append` expects the header for both empty and absent files. Verification fails after the install is already on disk.
-
-Define a result for a committed change with incomplete bookkeeping, including operation ID and recovery evidence. Keep it distinguishable from a clean success or a refusal before writing. Validate the specific operation and expose an explicit reconciliation path. Test cleanup failure and unrelated concurrent ledger appends too. Those two additional cases come from static review.
-
-### 4. Medium · Orphaned entries
-
-**Reproduced for a missing target.** Move an installed fixture out of the expected directory. `Core.uninstall` raises `FileNotFoundError` while taking the snapshot. History remains active. A relocated checkout is a related static concern because the lock stores absolute paths. Add an approved metadata-only reconciliation operation that never follows an old path to delete data.
-
-### 5. Medium · Older writers can remove a managed Claude copy
-
-**Confirmed with a mocked deletion.** Install a Claude fixture using the patch. Pass that project lock to the base revision's uninstall function. The original function reaches `shutil.rmtree` on the managed Claude directory. The test intercepted that call before deletion. It stubbed the POSIX import and exercised the function without its platform lock. A full run of the older CLI on its supported OS is still needed.
-
-A bare Claude key plus lock version 1 allows the old reader to accept the entry. The patched CLI's own legacy-mode refusal cannot protect against an old binary. Prefer a lock format old writers reject. Test both replacement and removal across versions.
-
-## Other review comments
-
-- **Python version.** Claude flagged `Path.is_junction` conditionally. Guard already requires Python 3.12 or newer in its [upstream README](https://github.com/MilJav11/skilleto-guard/blob/f023d29c3e99b98a6b81cce7b17d143efa913caa/README.md). The standalone SDK has a separate Python 3.11 minimum. No Guard version regression here.
-- **Peer matching.** Refusing a legacy or modified peer is intentional. Improve the message to identify whether metadata, source or content differs.
-- **CLI compatibility.** The new uninstall parser disables abbreviated flags. Document full option names such as `--project` in migration notes.
-- **Packaging and other consumers.** Upstream `install.sh` enumerates `skill_gate/*.py`. Verify an installed runtime, audit, radar and adoption separately before release.
-- **Platform coverage.** The real Windows scanner ran in the integration suite. Add direct tests for scanner timeout, an existing report path, and two processes competing for the Windows lock. Run the same pinned integration suite on POSIX and exercise actual host prompts.
-
-## Positive controls
-
-All six focused Guard tests passed again without the SDK on the import path. A separate two-host check preserved an edited Codex file in the archive and left the Claude directory and lock entry intact. The [full run record](../../tests/results.md) describes the earlier suite and its limits.
+Before release, review the lock migration with the maintainer, verify the
+full upstream POSIX suite, and exercise actual agent sessions and permission
+prompts. The new CI job checks the SDK and patched Guard on Linux and
+Windows with local scanner fixtures. It does not install agents or hooks.
+Power loss across separate filesystem writes and relocated checkouts can
+still require manual inspection. See the [maintainer handoff](PR-HANDOFF.md).

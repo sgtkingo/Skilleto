@@ -77,6 +77,7 @@ class Evidence:
     tree_hash: str = ""
     token: str = field(default="", repr=False)
     scanners: tuple[str, ...] = ()
+    findings_digest: str = ""
 
 
 @dataclass(frozen=True)
@@ -89,6 +90,7 @@ class Proposal:
     verdict: Verdict
     audits: tuple[str, ...]
     record_pin: bool
+    install_id: str
 
 
 @dataclass(frozen=True)
@@ -98,6 +100,9 @@ class Receipt:
     recovery: str
     tree_hash: str
     install_id: str
+    installer_version: str
+    scanners: tuple[str, ...]
+    gate_verdict: str | None = None
 
 
 @dataclass(frozen=True)
@@ -105,6 +110,14 @@ class Removal:
     receipt: Receipt
     current_hash: str
     backup: Path
+    approved_lock: object = None
+
+
+@dataclass(frozen=True)
+class MissingEntry:
+    receipt: Receipt
+    operation_id: str
+    approved_lock: object
 
 
 class Provider(Protocol):
@@ -131,6 +144,6 @@ class SecurityProvider(Provider, Protocol):
 class LifecycleProvider(Provider, Protocol):
     version: str
     def lock(self, request: Request) -> tuple[str, str]: ...
-    def install(self, proposal: Proposal) -> None: ...
+    def install(self, proposal: Proposal) -> tuple[str, ...] | None: ...
     def verify(self, receipt: Receipt) -> object: ...
-    def uninstall(self, removal: Removal) -> None: ...
+    def uninstall(self, removal: Removal) -> tuple[str, ...] | None: ...

@@ -16,11 +16,17 @@ plus the separately reviewed Skilleto SDK patch. Do not fetch or apply code
 during review. Retain all consent and [evidence requirements](security-tools.md).
 
 For fresh project installs only, the adapter passes `--host codex` or
-`--host claude-code` and the approved `--expected-verdict`. It checks the
+`--host claude-code`, `--install-id`, the approved `--expected-verdict`
+and `--expected-findings`. A changed finding requires fresh review. It checks the
 exact tree, pinned scanner, lock, host and target. A sibling copy is allowed
 only with separate matching host evidence and identical pinned content.
 Codex owns `.agents/skills/<name>` under the key `codex:<name>`. Claude Code
 owns `.claude/skills/<name>` under `<name>`. No shared links or replacements.
+
+Disclose the project mutex `.skill-gate.write.lock` and the upgrade of
+`skill-gate.lock.json` to v2. Earlier writers refuse the entire project
+lock until the last managed entry is removed. Require matching project
+protocol 2 and preserve the original installer and scanner evidence.
 
 For removal, use the original SDK provider and recovery mode from both
 histories. Review the current tree including edits, verify its lock and retain
@@ -31,6 +37,9 @@ checks an independent temporary copy. `atomic` skips this extra copy.
 Only the directory rename is atomic. If any step fails inspect disk, lock,
 ledger and histories before proceeding. Reinstall through fresh review
 and consent from the pin. Recover personal edits separately from the archive.
+Report `ledger_write_failed`, `ledger_unverified` and `pin_unverified`
+as committed changes that need inspection. For a missing directory or a
+pending operation use [SDK recovery](history.md#sdk-recovery).
 Never use the legacy commands below for SDK-managed entries.
 
 ## Guard installation (Claude Code)

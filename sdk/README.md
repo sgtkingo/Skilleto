@@ -107,6 +107,37 @@ pin. A new approved install from it can restore the reviewed revision. Keep
 the archive for user edits. Treat partial failures as a request to inspect
 disk, lock and both histories. Never retry through another provider.
 
+## Guard operation recovery
+
+The Guard adapter must support project protocol 2. New writes bind the full
+findings digest, review verdict and install ID. A v2 project lock blocks
+older Guard clients until its final managed entry is closed. The SDK can
+read matching `0.1.3+skilleto.1` receipts through the current adapter.
+
+Guard serializes project writes across caches with `.skill-gate.write.lock`.
+The SDK journals each approved operation in `<home>/pending/` and keeps
+an adjacent OS lock while it runs. Leave the lock file in place. A live
+operation excludes reconciliation. If a call is interrupted, display the
+plan returned to `approve` by `core.reconcile(request, approve=approve)`.
+
+| Resolution | Effect after approval |
+| --- | --- |
+| `abandon_uncommitted` | Clear the verified, uncommitted intent. |
+| `complete_history` | Append only missing events, preserving original evidence and reporting later edits. |
+| `archive_only` | Record a failed removal with the verified backup path. The original lock remains active. |
+
+For a verified stale entry with a missing target, obtain separate consent
+for `core.forget_missing(receipt, approve=approve)`. It closes the lock and
+both histories without touching the archive or pin. Recovery never replays
+file changes. Conflicting histories, changed archives and moved checkouts
+require manual inspection.
+
+Read `core.last_warnings` after each operation. A committed installation can
+have an unverified pin (`pin_unverified`) or a missing or unverified Guard
+ledger append (`ledger_write_failed` or `ledger_unverified`). Surface these
+outcomes and inspect the records before another change. No automatic
+manifest repair or replay of the Guard ledger takes place.
+
 ## Tests
 
 From the repository root run `python tests/test_sdk.py -v`. The

@@ -15,6 +15,22 @@ It does not make skills available globally. Use the
 routine work: only for history, audit or uninstall requests, or for the exact name
 during the collision check in [provisioning.md](provisioning.md).
 
+## SDK recovery
+
+The optional Guard SDK keeps an intent and a persistent operation lock in
+`pending/` beside the global history. Never delete or edit them by hand.
+After interruption, call `Core.reconcile(request, approve=...)` with the
+original project, host and pin. Show the observed state and request approval.
+It can close an uncommitted intent, complete missing history lines or record
+an interrupted removal with a verified archive as `failed`. It cannot
+repeat the install or restore files. Report changed content, a missing pin
+or an unverified Guard ledger. Preserve the archive for manual recovery.
+
+If a verified lock and both histories still identify a missing directory,
+use a separate approval for `Core.forget_missing(receipt, approve=...)`.
+It closes the entry with a `forget` event, leaving files and the pin alone.
+Stop on ambiguous evidence, changed backups or a relocated project.
+
 ## Record format
 
 One JSON object per line, UTF-8 without BOM, LF. Append only: never rewrite,

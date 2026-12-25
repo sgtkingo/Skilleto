@@ -1,0 +1,55 @@
+name: Guard integration
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/guard-integration.yml"
+      - "integrations/skill-guard/guard-sdk.patch"
+      - "sdk/**"
+      - "tests/test_sdk.py"
+      - "tests/test_guard_integration.py"
+
+permissions:
+  contents: read
+
+jobs:
+  integration:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    env:
+      GIT_CONFIG_COUNT: "1"
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: "false"
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: MilJav11/skilleto-guard
+          ref: f023d29c3e99b98a6b81cce7b17d143efa913caa
+          path: .test-lab/ci-guard
+          persist-credentials: false
+      - name: Replay Guard patch and run SDK and integration suites
+        shell: pwsh
+        run: |
+          $guard = (Resolve-Path .test-lab/ci-guard).Path
+          $patch = (Resolve-Path integrations/skill-guard/guard-sdk.patch).Path
+          git -C $guard apply --check $patch
+          if ($LASTEXITCODE) { throw "Guard patch no longer applies" }
+          git -C $guard apply $patch
+          if ($LASTEXITCODE) { throw "Could not apply Guard patch" }
+          $env:SKILLETO_GUARD_SOURCE = $guard
+          $env:PYTHONUTF8 = "1"
+          $python = if ($IsWindows) { py -3.12 -c "import sys; print(sys.executable)" } else { "python3.12" }
+          & $python tests/test_sdk.py -v
+          if ($LASTEXITCODE) { throw "SDK tests failed" }
+          & $python tests/test_guard_integration.py -v
+          if ($LASTEXITCODE) { throw "Guard integration failed or unavailable" }
+          Push-Location $guard
+          & $python -m unittest tests.test_project_hosts -v
+          if ($LASTEXITCODE) { throw "Guard project host tests failed" }

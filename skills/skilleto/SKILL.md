@@ -75,9 +75,10 @@ Existing global skills may still be visible to the host.
 - For acquired skills, including sync, use only project-local installation.
   No global flags, wildcard skill or agent selections, blanket updates,
   background jobs or account changes.
-  Outside the project, Skilleto writes only its history ledger
-  `~/.skilleto/history.jsonl` and, on explicit request, user settings
-  `config.json` or `registries.json` beside it. Separately authorized security tools may use
+  Outside the project, Skilleto writes `~/.skilleto/history.jsonl` and, on
+  explicit request, `config.json` or `registries.json` beside it. The optional
+  Guard SDK uses `pending/` there for private operation locks and recovery
+  records. Separately authorized security tools may use
   the [disclosed scratch and cache locations](references/security-tools.md).
   Never bootstrap these tools, enable hooks or bypass an enforced gate.
 - Uninstall only what the history attributes to Skilleto, after explicit
