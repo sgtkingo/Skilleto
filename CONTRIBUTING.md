@@ -27,6 +27,7 @@ not a public issue.
 | [`skills/skilleto/SKILL.md`](skills/skilleto/SKILL.md) | The skill the agent loads: the workflow in brief |
 | [`skills/skilleto/references/`](skills/skilleto/references/) | Detailed rules the skill reads when needed: discovery, matching, security policy, provisioning, history, delegation |
 | [`install.sh`](install.sh), [`install.ps1`](install.ps1) | Installers that work without Node.js |
+| [`tools/install_security.py`](tools/install_security.py) | Optional user setup for pinned security tools. Keep its LF SHA-256 in both installers in sync. |
 | [`docs/`](docs/) | PoC overview, deployment runbook, project vision and plans |
 | [`tests/`](tests/) | Scenarios, fixtures, native CLI runners and recorded results |
 
@@ -53,6 +54,10 @@ behaviour. When you change it:
   shows the new behaviour, with the expected decision code.
 
 ## Testing
+
+Run `python -m unittest discover -s tests -p 'test_*.py'` for offline
+installer and report checks. The security setup tests simulate external
+processes and never install packages or enable hooks.
 
 Docs-only changes need no test run. For changes to the skill, describe how you
 checked the behaviour in the pull request. The scenarios in

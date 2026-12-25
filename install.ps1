@@ -13,10 +13,15 @@
 #   $env:SKILLETO_FORCE   1 replaces a changed or untracked install after a backup
 #   $env:SKILLETO_REF     branch, tag or commit to install (default: main); 0.4.0 or later
 #   $env:SKILLETO_SOURCE  local checkout or skill directory, instead of downloading
+#   $env:SKILLETO_SECURITY  none (default), skillspector or guard (POSIX only)
+#   .\install.ps1 -WithSkillSpector
 
 # A script block keeps variables and error settings out of the caller's session,
 # and errors are thrown instead of `exit`, which would close a shell run via iex.
 & {
+    [CmdletBinding()]
+    param([switch]$WithGuard, [switch]$WithSkillSpector)
+
     $ErrorActionPreference = 'Stop'
     $ProgressPreference = 'SilentlyContinue'
 
@@ -44,6 +49,24 @@
         default { throw 'skilleto: SKILLETO_UPDATE must be 1 or check' }
     }
     $force = $env:SKILLETO_FORCE -eq '1'
+    $security = if ($env:SKILLETO_SECURITY) { $env:SKILLETO_SECURITY.ToLowerInvariant() } else { 'none' }
+    if (($WithGuard -and $WithSkillSpector) -or (($WithGuard -or $WithSkillSpector) -and $security -ne 'none')) {
+        throw 'skilleto: select one security option'
+    }
+    if ($WithGuard) { $security = 'guard' }
+    if ($WithSkillSpector) { $security = 'skillspector' }
+    if ($security -notin 'none', 'guard', 'skillspector') {
+        throw 'skilleto: SKILLETO_SECURITY must be none, guard or skillspector'
+    }
+    if ($security -ne 'none') {
+        if ($scope -eq 'project') { throw 'skilleto: security tools are user-wide; use global scope for setup' }
+        $nativeWindows = [Environment]::OSVersion.Platform -eq 'Win32NT'
+        if ($nativeWindows -and $security -eq 'guard') {
+            throw 'skilleto: Guard 0.1.3 needs Linux, macOS or WSL. For native Windows use -WithSkillSpector.'
+        }
+        $pythonName = if ($nativeWindows) { 'python' } else { 'python3.12' }
+        $pythonPath = (Get-Command -Name $pythonName -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
+    }
 
     function Get-Target($root) { Join-Path (Join-Path (Join-Path $base $root) 'skills') 'skilleto' }
 
@@ -180,6 +203,18 @@
             Write-Manifest $target $newListing
         }
 
+        if ($security -ne 'none') {
+            $helper = Join-Path $tmp 'install_security.py'
+            Copy-Item -LiteralPath (Join-Path $source '../../tools/install_security.py') -Destination $helper
+            if ((Get-FileHash -LiteralPath $helper -Algorithm SHA256).Hash -ne '2dc69faecff4eeade1025c1f13405362e65e9669766534e74e185e36fab378ff') {
+                throw 'skilleto: security setup checksum mismatch; use the installer from the matching revision'
+            }
+            $setupArgs = @('-I', $helper, $security)
+            if ($mode -eq 'check') { $setupArgs += '--check' }
+            & $pythonPath @setupArgs
+            if ($LASTEXITCODE -ne 0) { throw 'skilleto: security setup failed' }
+        }
+
         # 3. Install or update each target.
         $changed = $false
         foreach ($root in $roots) {
@@ -239,4 +274,4 @@
     finally {
         Remove-Item -Recurse -Force -LiteralPath $tmp -ErrorAction SilentlyContinue
     }
-}
+} @args

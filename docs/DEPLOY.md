@@ -3,7 +3,7 @@
 > **Document:** `DEPLOY.md` — Proof of Concept only  
 > **Status:** Deployment runbook / implementation instructions  
 > **Version:** PoC 0.1 (independent of the MVP)  
-> **Updated:** 2026-12-18
+> **Updated:** 2026-12-25
 > **Applies to:** **Skilleto pure skill**, Codex and Claude Code  
 > **Related document:** [`PLAN.md`](./PLAN.md)
 
@@ -32,6 +32,9 @@ skills/
         ├── discovery.md
         ├── semantic-matching.md
         ├── security-policy.md
+        ├── security-tools.md
+        ├── guard.md
+        ├── audit.md
         ├── delegation.md
         ├── history.md
         ├── project-skills.md
@@ -59,7 +62,7 @@ The host agent may load `SKILL.md` **when the user simply says `Use Skilleto` or
                                      │
                          request user approval
                                      │ yes
-                  npx skills add ... (project-local)
+                  approved project installer
                                      │
                        verify / refresh host
                                      │
@@ -69,6 +72,9 @@ The host agent may load `SKILL.md` **when the user simply says `Use Skilleto` or
 **No `npx skilleto-mcp`, no `mcp.json`, no `claude mcp add`, no `codex mcp add`, no daemon, no background process, no Skilleto account or API key.** Those belong to a separate MCP-backed MVP, not this PoC.
 
 ## 1. Prerequisites
+
+For optional SkillSpector or Guard setup, read the [security tool guide](SECURITY-TOOLS.md).
+The following prerequisites describe the default workflow.
 
 | Requirement | Why | Required? |
 |---|---|---|
@@ -124,6 +130,8 @@ This is a **starter skeleton**, not the final fully tested `SKILL.md`; the actua
 - `discovery.md`: `find-skills` playbook, query strategy, canonical source verification, no hallucinated results.
 - `semantic-matching.md`: capability-to-skill evidence, prefer smallest useful set.
 - `security-policy.md`: untrusted-content boundary, provenance, script/dependency review, fail-closed behavior.
+- `security-tools.md`: opt-in scanner checks, pinning and verdicts common to both hosts.
+- `audit.md`: read-only local integrity checks.
 - `provisioning.md`: approval wording, CLI commands, installation scopes, verification, collision policy, rollback.
 
 > **One-line install:** [`install.sh`](../install.sh) (POSIX shells) and

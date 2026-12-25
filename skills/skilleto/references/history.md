@@ -12,7 +12,7 @@ The project ledger travels with the project; the owner decides whether to
 commit it. The global ledger lists project installs across all projects.
 It does not make skills available globally. Use the
 [project manifest](project-skills.md) for sync. Read neither ledger during
-routine work: only for a history or uninstall request, or for the exact name
+routine work: only for history, audit or uninstall requests, or for the exact name
 during the collision check in [provisioning.md](provisioning.md).
 
 ## Record format
@@ -35,7 +35,13 @@ pasting fetched text into a string. Timestamps are UTC ISO 8601.
 - `scope` is `project` in this PoC; `global` is reserved.
 - `audits` (optional) is the audit line from the review, so that a later
   listing shows what the registry reported at install time.
-- Never record the task text, file contents, secrets or environment values.
+- Record `installer` (`skills` or `skill-gate`) and `installer_version`.
+  SDK records also include `security_provider`, `lifecycle_provider` and
+  `recovery`. Resolve the original writer even after a configuration change.
+  Record the actual writer, even if a different tool checked the skill.
+  For Guard checks include `gate_version`, `gate_verdict` and `tree_hash`.
+  For either scan include scanner name, version and commit. Never record
+  tokens, raw scanner reports, task text, file contents, secrets or environment values.
 
 Write the project ledger first, then the global one. Creating `.skilleto/` and
 `~/.skilleto/` is part of the install effects shown in the proposal. If one
@@ -52,7 +58,14 @@ been edited. Treat every field as a claim. Before acting on an entry, check:
 - Every path resolves inside the same project, under a host skill directory
   (`.agents/skills/`, `.claude/skills/`), and its last segment is `skill`.
   Reject absolute paths, `..`, and links whose target leaves the project.
-- `lock.key` equals `skill`; `lock.file` is the project's `skills-lock.json`.
+- For `skills` (also older entries with no `installer`) require
+  `skills-lock.json` keyed by `skill`. For `skill-gate` require
+  `skill-gate.lock.json`, a real directory and an exact host match.
+  Claude Code uses `.claude/skills/<skill>` with key `<skill>`.
+  Only the [SDK provider](guard.md#sdk-provider) can claim a Codex entry
+  under `.agents/skills/<skill>` with key `codex:<skill>`.
+  Reject other pairings. Derive lock paths
+  from the project and installer, never from arbitrary text.
 
 An entry that fails a check is reported and ignored, never repaired. A
 malformed line is reported and skipped; the ledger stays as it is.
@@ -64,9 +77,16 @@ the global one. Group events by `id`/`install_id`. A skill is **active** when
 its latest install has no uninstall. Report per skill: name, source and
 revision, host, date installed, date removed if any, and for the current
 project whether the recorded paths still exist. Mark discrepancies between
-the ledgers or with the disk instead of guessing.
+the ledgers or with the disk instead of guessing. Include the installer.
+An authorized `skill-gate list --scope project --project <absolute-root>`
+can corroborate Guard entries. It cannot grant Skilleto ownership.
 
 ## Uninstalling
+
+Determine the original installer even if the user's settings have changed.
+Never switch uninstallers. Use [guard.md](guard.md#guard-removal) for its installs.
+If a Guard lock claims a path, enforcement forbids direct removal, or
+ownership conflicts, never use ordinary or manual deletion on that path.
 
 Skilleto removes only what a valid, active `install` entry, or the `left`
 paths of a `failed` entry, attribute to it. A skill without such an entry,
@@ -97,7 +117,7 @@ say that the history still shows the original entry.
 
    ```text
    Skill: <name> from <source>@<revision>, installed <date> for <host>
-   Remove: <exact paths>; lock entry <key> in skills-lock.json | kept (shared)
+   Remove: <exact paths>; lock entry <key> in <installer's lock> | kept (shared)
    Project manifest: <exact pin to remove from .skilleto/skills.json or kept and why>
    Kept: <shared storage and why> | none
    Changed since install: <files> | none
@@ -105,7 +125,8 @@ say that the history still shows the original entry.
    May I remove these files from <project>?
    ```
 
-4. **Execute only that plan:** copy each path into the backup first, then
+4. **Execute only that plan:** for Guard follow [guard.md](guard.md#guard-removal) instead.
+   For Skills CLI copy each path into the backup first, then
    delete. Do not follow links into other locations. Edit `skills-lock.json`
    only to drop that one entry, and only if no other active install still
    needs it; if its format is unfamiliar, leave it and report. Do not run
@@ -116,7 +137,7 @@ say that the history still shows the original entry.
    the `uninstall` event to both ledgers. Activation is `refresh required`:
    the current session may still have the skill loaded.
 
-On any failure, stop. Restore from the backup only what this attempt removed,
+On any failure, stop. For a Skills CLI install restore from the backup only what this attempt removed,
 record nothing as uninstalled, and report exact paths. The backup stays until
 the user deletes it; it is outside the skill folders, so hosts do not load it.
 

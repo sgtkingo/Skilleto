@@ -1,2 +1,5 @@
 .test-lab/
 __pycache__/
+/sdk/build/
+/sdk/dist/
+/sdk/*.egg-info/

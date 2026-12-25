@@ -14,6 +14,9 @@ is an intended successful decision.
 skills/skilleto/SKILL.md       portable entrypoint (name + description)
 skills/skilleto/references/    workflow, discovery, matching, security, provisioning, sync, history, delegation
 install.sh, install.ps1        installers without Node.js
+tools/install_security.py      optional user setup for Guard and SkillSpector
+sdk/                          optional Python provider API, configuration and lifecycle
+integrations/skill-guard/      reproducible host-aware Guard patch and integration tests
 docs/PLAN.md, DEPLOY.md        specification and deployment runbook
 docs/PROJECT.md                project vision
 docs/mvp/                      plan for the MCP-backed MVP
@@ -70,9 +73,13 @@ irm https://raw.githubusercontent.com/sgtkingo/Skilleto/main/install.ps1 | iex
 
 They download the repository archive from GitHub and copy the **whole**
 `skills/skilleto/` directory, references included, into your home directory.
-They need no npm, change nothing outside the chosen scope and never replace
-an existing skill unless asked. Nothing from the archive is executed. Review
+By default they need no npm, change nothing outside the chosen scope and never replace
+an existing skill unless asked. The default route executes nothing from the archive. Review
 them first if you prefer: download, read, then run the file.
+
+The [optional security tools](SECURITY-TOOLS.md) use a separate, checksum-verified
+Python setup helper and pinned upstream sources. Enable checks in your user
+configuration after setup. An ordinary update leaves the tools alone.
 
 | Variable | Values | Default |
 | --- | --- | --- |
@@ -82,6 +89,7 @@ them first if you prefer: download, read, then run the file.
 | `SKILLETO_FORCE` | `1` replaces a changed or untracked install, after a backup | off |
 | `SKILLETO_REF` | Branch, tag or commit to install, 0.4.0 or later; for an older version use the installer from that version's `POC/` | `main` |
 | `SKILLETO_SOURCE` | Local checkout or skill directory, instead of downloading | — |
+| `SKILLETO_SECURITY` | User-wide setup of `skillspector` or `guard` (includes scanner, POSIX only) | `none` |
 
 For example `curl -fsSL …/install.sh | SKILLETO_HOST=codex sh`, or in
 PowerShell `$env:SKILLETO_HOST='codex'` before `irm … | iex`.

@@ -122,6 +122,7 @@ Candidate: <exact name, owner/repo, skill path, canonical URL, revision> | none
 Fit: HIGH | MEDIUM | LOW | N/A; <reason>
 Risk: LOW | MEDIUM | HIGH | UNKNOWN | N/A; <evidence and remaining uncertainty>
 Audits: <provider status (risk), date; predates revision> | no registry audit | N/A
+Security tools (when selected): <tool, version, verdict, findings or reason unavailable>
 Scope: project only — <absolute project, host, target paths> | global reuse | N/A
 Project manifest: <entry added, unchanged, or error and reason> | N/A
 Authorization: approved | denied | not requested | not required; <CLI/install scope>

@@ -1,9 +1,9 @@
 ---
 name: skilleto
-description: Autonomous skill acquisition for coding agents. Skilleto is global by default and installs approved skills only in the active project. Use when the user says "Use Skilleto", asks to sync project skills, list what Skilleto installed or uninstall one of those skills. Also consider during planning, code analysis or stalled specialist work with a specific capability gap. Check existing capabilities first, discover through skills.sh only when useful, and review fit and security. Routine tasks need no skill search.
+description: Autonomous skill acquisition for coding agents. Skilleto is global by default and installs approved skills only in the active project. Use when the user says "Use Skilleto", asks to sync or audit project skills, list what Skilleto installed or uninstall one of those skills. Also consider during planning, code analysis or stalled specialist work with a specific capability gap. Check existing capabilities first, discover through skills.sh only when useful, and review fit and security. Routine tasks need no skill search.
 license: MIT
 metadata:
-  version: "0.8.1"
+  version: "0.10.0"
 ---
 
 # Skilleto
@@ -25,6 +25,7 @@ Existing global skills may still be visible to the host.
 ## Entry and decision
 
 1. Recover the active task, constraints and existing authorization from context.
+   For an explicit project integrity audit, follow [audit.md](references/audit.md).
    For an explicit request to sync or restore project skills, follow
    [project-skills.md](references/project-skills.md) directly. To list or
    remove what Skilleto installed, follow [history.md](references/history.md).
@@ -39,8 +40,9 @@ Existing global skills may still be visible to the host.
    [workflow.md](references/workflow.md): `quick` (default) delivers independent
    work before searching; `full` searches first, for a broad gap in an
    established project or on user command. Then read
-   [discovery.md](references/discovery.md) and search skills.sh with bounded,
-   specific queries. Track page usage and each candidate's audit outcome
+   [user settings](references/security-policy.md#user-security-settings) and
+   [discovery.md](references/discovery.md). Search enabled registries
+   (skills.sh by default) with bounded queries. Track each candidate's audits
    as you go. Stop at the mode's limits and finish the task. Read
    [semantic-matching.md](references/semantic-matching.md) to compare actual
    contents and choose the smallest useful set. Never invent candidates.
@@ -53,7 +55,9 @@ Existing global skills may still be visible to the host.
    dependencies. Block `HIGH`/`UNKNOWN` risk; `MEDIUM` needs verified mitigations
    and informed consent. Registry audits from skills.sh can block a
    candidate early but never establish safety; popularity cannot either.
-   How strictly a failed audit blocks is the user's `audit_fail` setting.
+   The user's `security.audit_fail` setting controls failed registry audits.
+   Apply configured SkillSpector or Guard checks before a recommendation,
+   including during sync. A tool on PATH alone never opts the user in.
 5. Read [provisioning.md](references/provisioning.md) for the concrete proposal,
    authorization, host-specific targets, collision checks, installation and
    recovery, and record each install in [history.md](references/history.md).
@@ -72,8 +76,10 @@ Existing global skills may still be visible to the host.
   No global flags, wildcard skill or agent selections, blanket updates,
   background jobs or account changes.
   Outside the project, Skilleto writes only its history ledger
-  `~/.skilleto/history.jsonl`, and `~/.skilleto/config.json` when the user
-  asks to change a setting.
+  `~/.skilleto/history.jsonl` and, on explicit request, user settings
+  `config.json` or `registries.json` beside it. Separately authorized security tools may use
+  the [disclosed scratch and cache locations](references/security-tools.md).
+  Never bootstrap these tools, enable hooks or bypass an enforced gate.
 - Uninstall only what the history attributes to Skilleto, after explicit
   approval of the exact paths and a backup.
 - Do not run unreviewed downloaded code, fetch-and-execute scripts, print
@@ -83,8 +89,8 @@ Existing global skills may still be visible to the host.
 - Markdown cannot enforce sandboxing or guarantee automatic dispatch. Keep
   both user and model invocation eligible; never claim activation from disk
   presence alone. Do not add `AGENTS.md`/`CLAUDE.md` guidance without owner opt-in.
-- Skill composition, feedback and scoring, multi-registry search and the
-  MCP-backed MVP are outside this workflow.
+- Additional registries require a trusted host adapter. Skill composition,
+  feedback and scoring and the MCP-backed MVP are outside this workflow.
 
 ## Mandatory final response check
 

@@ -21,7 +21,7 @@ do the same steps one by one.
 Search mode and limits, fit ranking, the risk rating, the decision, every
 consent question, CLI execution, installation, verification and the history
 ledger. A subagent only gathers and reports evidence. It never runs
-`npx skills`, installs, executes a candidate's scripts, or writes outside a
+`npx skills`, `skill-gate` or `skillspector`, installs, executes a candidate's scripts, or writes outside a
 scratch directory.
 
 ## Brief

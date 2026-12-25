@@ -23,6 +23,9 @@ from the manifest. Every `prepare` creates fresh projects and copies the
 whole skill. The runner refuses to overwrite an existing case result.
 Use `--cases p35-sync-empty p36-sync-invalid` for the empty manifest and
 unsafe path checks. Both prompts prohibit network access and npx.
+Both hosts' core suites include `--cases g11-project-audit` for a local,
+read-only audit with a missing pin and an untracked copy. Inspect tool
+events too. Automated checks only cover observable markers and changes.
 The recorded run contains 15 original cases and
 four supplemental projects for live captured evidence, recovery and install
 preflight, followed by two activation probes sharing the installation project.

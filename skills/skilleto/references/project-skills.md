@@ -2,8 +2,9 @@
 
 The project owner can commit `.skilleto/skills.json` to share reviewed
 revisions across checkouts. It describes desired skills for the project.
-The Skills CLI manages its own `skills-lock.json`. History records past
-actions. Neither file grants permission to sync.
+The Skills CLI manages `skills-lock.json` and Guard manages
+`skill-gate.lock.json`. History records past actions. None grants permission
+to sync. Never put installer choices, scanner settings or tokens in a pin.
 
 ## Manifest v1
 
@@ -72,7 +73,9 @@ alternatives, run a bulk restore, update pins or prune unlisted skills.
 3. For missing skills, skip keyword discovery. Apply the source checks,
    registry audits and full-mode review budget in
    [discovery.md](discovery.md), then [security-policy.md](security-policy.md)
-   to each exact commit. Never
+   including [configured security checks](security-tools.md) to each exact
+   commit. Honor host-specific installer restrictions. A prior check on
+   another machine or a lock cannot replace this review. Never
    substitute a newer revision. List any remaining unreviewed pins. Block
    unsafe entries. If the budget runs out before any review completes,
    report `NO_INSTALL` with the outstanding checks.

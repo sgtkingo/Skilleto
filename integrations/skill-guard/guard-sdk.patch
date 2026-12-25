@@ -1,0 +1,919 @@
+diff --git a/bin/skill-gate b/bin/skill-gate
+index d1ef5e6..8d4062f 100755
+--- a/bin/skill-gate
++++ b/bin/skill-gate
+@@ -27,7 +27,7 @@ def unexpected(top, expected):
+     found, folders = [], [top]
+     while folders:
+         for entry in os.scandir(folders.pop()):
+-            path = os.path.relpath(entry.path, ROOT)
++            path = Path(entry.path).relative_to(ROOT).as_posix()
+             # __pycache__ (v0.1.1 left one) is never read, see above; runtime-backups holds old versions; a module name cannot
+             # start with a dot (an editor's lock file).
+             if entry.name == "__pycache__" or entry.name.startswith(".") or path == "runtime-backups":
+diff --git a/skill_gate/cli.py b/skill_gate/cli.py
+index 794951f..f5b431c 100644
+--- a/skill_gate/cli.py
++++ b/skill_gate/cli.py
+@@ -33,7 +33,7 @@ from .gate import try_skill as gate_try
+ from .model import GateError
+ from .policy import load_policy
+ from .radar import run_radar
+-from .state import Paths
++from .state import HOSTS, Paths
+ 
+ POLICY_FILE = Path(__file__).resolve().parent.parent / "policy" / "default.json"
+ LAUNCHER_PATH = Path(__file__).resolve().parent.parent / "bin" / "skill-gate"
+@@ -83,6 +83,8 @@ def _build_parser() -> argparse.ArgumentParser:
+     p.add_argument("--path", default=None)
+ 
+     p = sub.add_parser("install", help="install a checked skill into a skill folder", allow_abbrev=False)
++    p.add_argument("--host", choices=HOSTS, help="new project copy only, tracked per host")
++    p.add_argument("--expected-verdict", choices=("PASS", "REVIEW"))
+     p.add_argument("source")
+     p.add_argument("--skill", required=True)
+     p.add_argument("--path", default=None)
+@@ -100,7 +102,12 @@ def _build_parser() -> argparse.ArgumentParser:
+     p.add_argument("--accept-review", action="store_true")
+     p.add_argument("--override", default=None)
+ 
+-    p = sub.add_parser("uninstall", help="remove an installed skill using the lock")
++    p = sub.add_parser("uninstall", help="remove an installed skill using the lock", allow_abbrev=False)
++    p.add_argument("--host", choices=HOSTS)
++    p.add_argument("--expected-tree")
++    p.add_argument("--expected-lock")
++    p.add_argument("--archive-id")
++    p.add_argument("--recovery", choices=("backup", "atomic"))
+     p.add_argument("name")
+     p.add_argument("--scope", required=True, choices=("project", "user"))
+     p.add_argument("--project", default=".")
+@@ -244,7 +251,8 @@ def _cmd_check(args, rt, stdout, stderr) -> int:
+ 
+ def _cmd_install(args, rt, stdout, stderr) -> int:
+     entry = gate_install(args.source, args.skill, args.scope, args.token, rt, args.project,
+-                         accept_review=args.accept_review, path=args.path, override=args.override)
++                         accept_review=args.accept_review, path=args.path, override=args.override,
++                         host=args.host, expected_verdict=args.expected_verdict)
+     _emit(entry, stdout)
+     if "override" in entry:
+         print(f"installed {entry['name']} ({entry['verdict']}, owner override) into {entry['path']}", file=stderr)
+@@ -280,7 +288,9 @@ def _cmd_adopt(args, rt, stdout, stderr) -> int:
+ 
+ 
+ def _cmd_uninstall(args, rt, stdout, stderr) -> int:
+-    result = gate_uninstall(args.name, args.scope, rt, args.project)
++    result = gate_uninstall(args.name, args.scope, rt, args.project, host=args.host,
++                            expected_tree=args.expected_tree, expected_lock=args.expected_lock,
++                            archive_id=args.archive_id, recovery=args.recovery)
+     _emit(result, stdout)
+     print(f"uninstalled {result['name']} from {result['scope']} scope", file=stderr)
+     if result.get("moved_to"):  # G4f F1: an adopted folder is kept in the backups folder
+diff --git a/skill_gate/gate.py b/skill_gate/gate.py
+index 3cebb1c..760d9f7 100644
+--- a/skill_gate/gate.py
++++ b/skill_gate/gate.py
+@@ -8,6 +8,7 @@ from __future__ import annotations
+ 
+ import functools
+ import hashlib
++import json
+ import os
+ import re
+ import shlex
+@@ -15,7 +16,7 @@ import shutil
+ import stat
+ import tempfile
+ from collections.abc import Callable, Iterator
+-from contextlib import contextmanager
++from contextlib import ExitStack, contextmanager
+ from dataclasses import dataclass, field, replace
+ from datetime import datetime
+ from pathlib import Path
+@@ -28,7 +29,7 @@ from . import scanner_pin
+ from .rules import scan_rules
+ from .scanners import run_skillspector
+ from .source import fetch_skill, parse_source, resolve_sha
+-from .state import append_ledger, exclusive, holds_lock, load_lock, make_backup, save_lock
++from .state import HOSTS, append_ledger, exclusive, holds_lock, host_key, load_lock, make_backup, save_lock
+ from .structure import check_structure
+ from .treehash import tree_hash
+ from .try_project import TRY_BASE, check_try_target, discard_try_project, make_try_project
+@@ -38,6 +39,9 @@ from .unicode_check import hidden_text_problem
+ # G4f owner decision 5: the launcher the trial project's hooks call (same file as cli.LAUNCHER_PATH).
+ TRY_LAUNCHER = Path(__file__).resolve().parent.parent / "bin" / "skill-gate"
+ 
++# The v1 SDK adapter accepts only this reviewed scanner, including on install's recheck.
++SDK_SCANNER = {"name": "skillspector", "version": "2.13.9", "commit": "9af01233e8f77a83c230829787e243e56d5c24e7"}
++
+ 
+ class InstallRefused(GateError):
+     """The owner is not allowed to install what was checked (token, verdict)."""
+@@ -197,10 +201,11 @@ def _no_links(rt: Runtime, scope: str, target: Path, project_path: Path, files:
+     current = base
+     for part in target.relative_to(base).parts:
+         current = current / part
+-        if current.is_symlink():
++        if current.is_symlink() or current.resolve() != current:
+             raise GateError(f"refusing to use {target}: {current} is a symlink")
+     for path in files:
+-        if path.is_symlink():
++        if (path.is_symlink() or path.resolve() != path
++                or (path.exists() and (not path.is_file() or path.stat().st_nlink != 1))):
+             raise GateError(f"refusing to use {path}: it is a symlink")
+ 
+ 
+@@ -210,13 +215,18 @@ def _read_frontmatter_name(folder: Path) -> str | None:
+     A symlinked folder or SKILL.md is never followed; anything unreadable or malformed is None.
+     """
+     folder = Path(folder)
+-    if os.path.islink(folder) or not folder.is_dir():
++    if os.path.islink(folder) or folder.is_junction() or not folder.is_dir():
+         return None
+     fd = None
+     try:
+-        fd = os.open(folder / "SKILL.md", os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
++        path = folder / "SKILL.md"
++        before = path.lstat()
++        if not stat.S_ISREG(before.st_mode):
++            return None
++        fd = os.open(path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)
++                     | getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_BINARY", 0))
+         info = os.fstat(fd)
+-        if not stat.S_ISREG(info.st_mode) or info.st_size > 65536:
++        if not os.path.samestat(info, before) or not stat.S_ISREG(info.st_mode) or info.st_size > 65536:
+             return None
+         data = os.read(fd, 65537)
+     except OSError:
+@@ -239,7 +249,8 @@ def _same_name_key(name: str) -> str:
+     return re.sub(r"[ ._-]+", "-", name).strip("-").lower()
+ 
+ 
+-def _name_collision(rt: Runtime, scope: str, name: str, skill_name: str | None, target: Path, project_path: Path) -> str | None:
++def _name_collision(rt: Runtime, scope: str, name: str, skill_name: str | None, target: Path, project_path: Path,
++                    sibling: Path | None = None) -> str | None:
+     """Refuse when the new skill's names clash with another skill's names in either scope (G4e E3).
+ 
+     "Other skills" are the lock entries and every folder in the skill roots of both scopes, except the
+@@ -261,6 +272,8 @@ def _name_collision(rt: Runtime, scope: str, name: str, skill_name: str | None,
+             path = entry.get("path")
+             if isinstance(path, str) and path == target_str:
+                 continue
++            if sibling and scope_i == "project" and path == str(sibling):
++                continue
+             entry_skill_name = entry.get("skill_name")
+             names = {_same_name_key(key)}
+             label = repr(key)
+@@ -275,7 +288,7 @@ def _name_collision(rt: Runtime, scope: str, name: str, skill_name: str | None,
+             if not root.is_dir():
+                 continue
+             for child in sorted(root.iterdir()):
+-                if str(child) == target_str:
++                if str(child) == target_str or child == sibling:
+                     continue
+                 fm_name = _read_frontmatter_name(child)
+                 names = {_same_name_key(child.name)}
+@@ -395,9 +408,17 @@ def check(source_text: str, name: str, rt: Runtime, path: str | None = None) ->
+ 
+ @_serialized
+ def install(source_text: str, name: str, scope: str, token: str, rt: Runtime, project, accept_review: bool = False,
+-            path: str | None = None, override: str | None = None) -> dict:
++            path: str | None = None, override: str | None = None, *, host=None, expected_verdict=None) -> dict:
++    if host is not None and (host not in HOSTS or scope != "project" or override is not None):
++        raise InstallRefused("explicit host requires project scope without override")
+     reason = validate_override_reason(override) if override is not None else None
+     result = check(source_text, name, rt, path=path)
++    if expected_verdict is not None and result.verdict.verdict != expected_verdict:
++        raise InstallRefused("verdict changed since approval")
++    if host and (not expected_verdict or result.scanners != [SDK_SCANNER] or any(
++            f.severity in {"CRITICAL", "HIGH"} or f.category in {"scanner_partial", "scanner_error"}
++            for f in result.findings)):
++        raise InstallRefused("explicit host requires an approved verdict and complete scan")
+     if result.token != token:
+         raise InstallRefused(f"token does not match the checked content of {name!r}; run check again")
+     if reason is not None:
+@@ -413,27 +434,49 @@ def install(source_text: str, name: str, scope: str, token: str, rt: Runtime, pr
+         if result.verdict.verdict == "REVIEW" and not accept_review:
+             raise InstallRefused(f"{name!r} needs review; pass --accept-review to install it")
+ 
+-    return _install_checked(result, scope, rt, project, accept_review, reason)
++    return _install_checked(result, scope, rt, project, accept_review, reason, host)
+ 
+ 
+ def _install_checked(result: CheckResult, scope: str, rt: Runtime, project, accept_review: bool,
+-                     reason: str | None) -> dict:
++                     reason: str | None, host=None) -> dict:
+     """Install an already checked and accepted result into `project` (shared by install and try)."""
+     _check_ledger_user(rt)
+     name = result.name
+     project_path = Path(project).resolve()
+-    target = rt.paths.skill_dir(scope, name, project_path)
++    target = rt.paths.skill_dir(scope, name, project_path, host or "claude-code")
++    key = host_key(host or "claude-code", name)
+     lock_path = rt.paths.lock_file(scope, project_path)
+     ledger_path = rt.paths.ledger_file(scope, project_path)
+     _no_links(rt, scope, target, project_path, (lock_path, ledger_path))
+-    collision = _name_collision(rt, scope, name, result.skill_name, target, project_path)
++    lock = load_lock(lock_path)
++    sibling = None
++    if host is not None:
++        if (project_path == rt.paths.home.resolve() or target.exists() or key in lock["skills"]
++                or any(item.get("path") == str(target) for item in lock["skills"].values())):
++            raise InstallRefused("explicit host requires a fresh project target")
++        # Allow one independently tracked identical copy on the other host.
++        for other in HOSTS.keys() - {host}:
++            peer = rt.paths.skill_dir(scope, name, project_path, other)
++            _no_links(rt, scope, peer, project_path, ())
++            record = lock["skills"].get(host_key(other, name))
++            if record is None:
++                continue
++            match = {"source": result.source, "sha": result.sha, "skill_path": result.skill_path,
++                     "tree_hash": result.tree_hash, "path": str(peer), "host": other, "scope": scope, "name": name}
++            if (not all(record.get(k) == v for k, v in match.items()) or not peer.is_dir()
++                    or tree_hash(peer) != result.tree_hash):
++                raise InstallRefused("conflicting copy on another host")
++            sibling = peer
++    elif lock["skills"].get(key, {}).get("host"):
++        raise InstallRefused("a host-managed entry cannot be replaced by a legacy install")
++    collision = _name_collision(rt, scope, name, result.skill_name, target, project_path, sibling)
+     if collision is not None:
+         raise InstallRefused(collision)
+-    lock = load_lock(lock_path)
+-
+     stamp = rt.now().strftime("%Y%m%dT%H%M%SZ")
+     backup = None
+     if target.exists():
++        if host is not None:
++            raise InstallRefused("target changed before installation")
+         _contained_dir(rt.paths.backups / f"{name}-{stamp}", rt.paths.cache)
+         backup = make_backup(target, rt.paths.backups, name, stamp)
+ 
+@@ -445,12 +488,24 @@ def _install_checked(result: CheckResult, scope: str, rt: Runtime, project, acce
+         if backup is not None:
+             shutil.move(str(backup), str(target))
+ 
++    promoted = False
+     try:
+         target.parent.mkdir(parents=True, exist_ok=True)
+-        shutil.copytree(result.quarantine, target, symlinks=True)
++        if host:
++            with tempfile.TemporaryDirectory(dir=target.parent.parent, prefix=".gate-") as work:
++                staged = Path(work) / name
++                shutil.copytree(result.quarantine, staged, symlinks=True)
++                _no_links(rt, scope, target, project_path, (lock_path, ledger_path))
++                if tree_hash(staged) != result.tree_hash or target.exists() or load_lock(lock_path) != lock:
++                    raise InstallRefused("project or staged content changed before installation")
++                staged.rename(target)
++                promoted = True
++        else:
++            shutil.copytree(result.quarantine, target, symlinks=True)
+     except BaseException:
+         # Review fix (Claude): a failed copy must not leave a half-installed skill behind.
+-        rollback()
++        if not host or promoted:
++            rollback()
+         raise
+     if tree_hash(target) != result.tree_hash:
+         rollback()
+@@ -475,7 +530,9 @@ def _install_checked(result: CheckResult, scope: str, rt: Runtime, project, acce
+     if reason is not None:
+         entry["override"] = {"reason": reason, "user": rt.user, "at": installed_at,
+                              "rules": sorted({f.rule for f in result.verdict.blocking})}
+-    lock["skills"][name] = entry
++    if host:
++        entry["host"] = host
++    lock["skills"][key] = entry
+     try:
+         save_lock(lock_path, lock)
+     except BaseException as error:
+@@ -488,7 +545,7 @@ def _install_checked(result: CheckResult, scope: str, rt: Runtime, project, acce
+     else:
+         note = "accept-review" if accept_review else ""
+     append_ledger(ledger_path, installed_at, "install", name, result.source, result.sha,
+-                  result.verdict.verdict, rt.user, note=note)
++                  result.verdict.verdict, rt.user, note=f"{host} {note}".strip() if host else note)
+     return entry
+ 
+ 
+@@ -634,15 +691,65 @@ def adopt(path_text: str, rt: Runtime, project, token: str | None = None, accept
+     return entry
+ 
+ 
++def lock_digest(entry):
++    return hashlib.sha256(json.dumps(entry, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
++
++
++def _archive_project(rt, project, name, host, target, lock_path, ledger_path, lock,
++                     expected_tree, expected_lock, archive_id, recovery):
++    """Keep the original directory, including local edits. Never delete or overwrite a backup."""
++    key = host_key(host, name)
++    entry = lock["skills"][key]
++    if (entry.get("scope") != "project" or entry.get("name") != name or entry.get("host") != host
++            or entry.get("backup", True) is not None or entry["source"].startswith("local:")
++            or "override" in entry or lock_digest(entry) != expected_lock
++            or recovery not in ("atomic", "backup") or not re.fullmatch("[0-9a-f]{32}", archive_id or "")
++            or not target.is_dir() or tree_hash(target) != expected_tree):
++        raise GateError("project ownership, recovery plan or approved tree changed")
++    backup = project / ".skilleto" / "backups" / f"{archive_id}-{name}"
++    _no_links(rt, "project", backup, project, ())
++    backup.parent.mkdir(parents=True, exist_ok=True)
++    with ExitStack() as stack:
++        if recovery == "backup":
++            # First prove an independent copy can be made and read, before moving the original.
++            work = stack.enter_context(tempfile.TemporaryDirectory(dir=backup.parent))
++            copy = Path(work) / name
++            shutil.copytree(target, copy, symlinks=True)
++            if tree_hash(copy) != expected_tree:
++                raise GateError("backup verification failed")
++        _no_links(rt, "project", target, project, (lock_path, ledger_path))
++        _no_links(rt, "project", backup, project, ())
++        if backup.exists() or tree_hash(target) != expected_tree or load_lock(lock_path) != lock:
++            raise GateError("project changed during removal")
++        target.rename(backup)  # same filesystem only, no copy-and-delete fallback
++        try:
++            if tree_hash(backup) != expected_tree:
++                raise GateError("moved tree changed")
++            del lock["skills"][key]
++            save_lock(lock_path, lock)
++        except BaseException:
++            if not target.exists() and not target.is_symlink():
++                backup.rename(target)
++            raise
++    append_ledger(ledger_path, rt.now().strftime("%Y-%m-%dT%H:%M:%SZ"), "uninstall", name,
++                  entry["source"], entry["sha"], entry["verdict"], rt.user,
++                  note=f"{host} {recovery} .skilleto/backups/{backup.name}")
++    return {"name": name, "scope": "project", "host": host, "backup": str(backup), "restored_backup": False}
++
++
+ @_serialized
+-def uninstall(name: str, scope: str, rt: Runtime, project) -> dict:
++def uninstall(name: str, scope: str, rt: Runtime, project, *, host=None, expected_tree=None, expected_lock=None,
++              archive_id=None, recovery=None) -> dict:
++    if ((host is not None and scope != "project") or
++            (host is None and any(x is not None for x in (expected_tree, expected_lock, archive_id, recovery)))):
++        raise GateError("managed removal requires a project and explicit host")
+     project_path = Path(project).resolve()
+-    expected = rt.paths.skill_dir(scope, name, project_path)
++    expected = rt.paths.skill_dir(scope, name, project_path, host or "claude-code")
+     lock_path = rt.paths.lock_file(scope, project_path)
+     ledger_path = rt.paths.ledger_file(scope, project_path)
+     _no_links(rt, scope, expected, project_path, (lock_path, ledger_path))
+     lock = load_lock(lock_path)
+-    entry = lock["skills"].get(name)
++    entry = lock["skills"].get(host_key(host or "claude-code", name))
+     if entry is None:
+         raise GateError(f"{name!r} is not in the {scope} lock; refusing to remove anything")
+     if entry.get("path") != str(expected):
+@@ -650,6 +757,11 @@ def uninstall(name: str, scope: str, rt: Runtime, project) -> dict:
+     if not all(isinstance(entry.get(field), str) for field in ("source", "sha", "verdict")):
+         raise GateError(f"the lock entry of {name!r} is incomplete; refusing to remove anything")
+     _check_ledger_user(rt)
++    if host is not None:
++        return _archive_project(rt, project_path, name, host, expected, lock_path, ledger_path, lock,
++                                expected_tree, expected_lock, archive_id, recovery)
++    if "host" in entry:
++        raise GateError("host-managed entries require an explicit host and approved archive plan")
+     if entry["source"].startswith("local:"):
+         return _uninstall_adopted(name, scope, entry, expected, lock, lock_path, ledger_path, rt)
+ 
+diff --git a/skill_gate/realio.py b/skill_gate/realio.py
+index 6b88b64..41a210f 100644
+--- a/skill_gate/realio.py
++++ b/skill_gate/realio.py
+@@ -150,5 +150,17 @@ def download(url: str, max_bytes: int) -> bytes:
+ def scanner_runner(argv: list[str], timeout: int) -> tuple[int, str, str]:
+     """Run a scanner binary with a minimal environment; return (returncode, stdout, stderr)."""
+     env = {k: os.environ[k] for k in ("PATH", "HOME", "LANG", "LC_ALL") if k in os.environ}
++    report = None
++    if os.name == "nt":
++        env.update({k: os.environ[k] for k in ("SYSTEMROOT", "TEMP", "TMP", "USERPROFILE") if k in os.environ})
++        env["PYTHONUTF8"] = "1"
++        # SkillSpector 2.13.9 refuses --output on Windows. Capture JSON stdout
++        # verbatim into the same private per-scan directory for the usual parser.
++        if argv[1:2] == ["scan"] and argv[-2:-1] == ["--output"]:
++            report, argv = argv[-1], argv[:-2]
++    if report:
++        with open(report, "xb") as out:
++            proc = subprocess.run(argv, stdout=out, stderr=subprocess.PIPE, timeout=timeout, env=env)
++        return proc.returncode, "", proc.stderr.decode("utf-8", "replace")
+     proc = subprocess.run(argv, capture_output=True, text=True, timeout=timeout, check=False, env=env)
+     return proc.returncode, proc.stdout, proc.stderr
+diff --git a/skill_gate/scanner_pin.py b/skill_gate/scanner_pin.py
+index 85f2cd1..82e8b30 100644
+--- a/skill_gate/scanner_pin.py
++++ b/skill_gate/scanner_pin.py
+@@ -19,7 +19,8 @@ import json
+ import re
+ import shutil
+ from pathlib import Path
+-from urllib.parse import unquote, urlparse
++from urllib.parse import urlparse
++from urllib.request import url2pathname
+ 
+ VERSION_LINE = re.compile(r"SkillSpector v(\d+\.\d+\.\d+)")
+ SHA = re.compile(r"[0-9a-f]{40}")
+@@ -69,10 +70,10 @@ def _from_clone(url: str) -> tuple[str | None, str | None]:
+     parsed = urlparse(url)
+     if parsed.scheme != "file" or parsed.netloc not in ("", "localhost"):
+         return None, None
+-    git_dir = Path(unquote(parsed.path)) / ".git"
++    git_dir = Path(url2pathname(parsed.path)) / ".git"
+     head = _read(git_dir / "HEAD").strip()
+     commit = head if SHA.fullmatch(head) else None  # a branch ref (not detached) is not a pin
+-    origin = _ORIGIN.search(_read(git_dir / "config"))
++    origin = _ORIGIN.search(_read(git_dir / "config").replace("\r\n", "\n"))
+     urls = _URL.findall(origin.group(1)) if origin else []
+     repository = normalize_repository(urls[0]) if len(urls) == 1 else None
+     return commit, repository
+@@ -93,6 +94,8 @@ def identify(command: str, which=shutil.which) -> dict:
+             identity["problem"] = "the executable is not inside a Python virtual environment"
+             return identity
+         metas = sorted(venv.glob("lib/python3*/site-packages/skillspector-*.dist-info/direct_url.json"))
++        if executable.parent.name.lower() == "scripts":
++            metas += sorted(venv.glob("Lib/site-packages/skillspector-*.dist-info/direct_url.json"))
+         if len(metas) != 1:
+             identity["problem"] = f"expected one skillspector direct_url.json in the venv, found {len(metas)}"
+             return identity
+diff --git a/skill_gate/skilleto_plugin.py b/skill_gate/skilleto_plugin.py
+new file mode 100644
+index 0000000..c38742a
+--- /dev/null
++++ b/skill_gate/skilleto_plugin.py
+@@ -0,0 +1,165 @@
++"""Optional Skilleto SDK v1 provider. The CLI itself has no SDK dependency."""
++from pathlib import Path
++
++from skilleto_sdk import Evidence, Refused, Verdict
++from skilleto_sdk.config import parse, read_object
++from skilleto_sdk.state import safe, snapshot
++
++from .gate import SDK_SCANNER as SCANNER, lock_digest, make_token
++from .model import CATEGORIES, SEVERITIES
++from .state import HOSTS, host_key
++
++CODES = {"PASS": 0, "REVIEW": 10, "BLOCK": 20}
++
++
++class SkillGuard:
++    """invoke(argv) must run the approved skill-gate CLI and return (exit code, JSON stdout)."""
++
++    id = "skill_guard"
++    installer = "skill-gate"
++    version = "0.1.3+skilleto.1"
++    api_version = 1
++    recoveries = ("backup", "atomic")
++
++    def __init__(self, invoke, cache: Path):
++        self.invoke = invoke
++        self.cache = safe(cache)
++
++    def lock(self, request):
++        if (HOSTS.get(request.host.id) != request.host.directory
++                or self.cache.is_relative_to(request.project) or request.project.is_relative_to(self.cache)):
++            raise Refused("unsupported host or overlapping Guard cache")
++        return "skill-gate.lock.json", host_key(request.host.id, request.skill.name)
++
++    def _entries(self, request):
++        filename, _ = self.lock(request)
++        path = safe(request.project / filename)
++        safe(request.project / "skills-ledger.md")
++        lock = read_object(path, {"version": 1, "skills": {}})
++        if (set(lock) != {"version", "skills"} or type(lock["version"]) is not int or lock["version"] != 1
++                or not isinstance(lock["skills"], dict)
++                or not all(isinstance(item, dict) for item in lock["skills"].values())):
++            raise Refused("invalid project lock")
++        return lock["skills"]
++
++    @staticmethod
++    def _ledger(request):
++        path = safe(request.project / "skills-ledger.md")
++        return path.read_bytes() if path.exists() else b""
++
++    def _verify_append(self, request, before, action, verdict):
++        prior = before or b"# skill-gate ledger\n\n"
++        after = self._ledger(request).replace(b"\r\n", b"\n")
++        prior = prior.replace(b"\r\n", b"\n")
++        lines = after[len(prior):].decode("utf-8").splitlines()
++        fields = lines[0].split(" | ") if len(lines) == 1 else []
++        skill = request.skill
++        if (not after.startswith(prior) or len(fields) != 7
++                or fields[1:5] != [action, skill.name, f"github.com/{skill.source}@{skill.revision}", verdict]
++                or fields[6].split(" ", 1)[0] != request.host.id):
++            raise Refused("unexpected Guard ledger change")
++
++    def _run(self, argv):
++        code, stdout = self.invoke(argv)
++        if type(code) is not int or code not in ((0, 10, 20) if argv[0] == "check" else (0,)):
++            raise Refused(f"skill-gate {argv[0]} refused or failed (exit {code})")
++        data = parse(stdout)
++        if not isinstance(data, dict):
++            raise Refused("invalid Guard output")
++        return code, data
++
++    @staticmethod
++    def _source(skill):
++        return [f"{skill.source}@{skill.revision}", "--skill", skill.name, "--path", skill.path]
++
++    @staticmethod
++    def _project(request):
++        return ["--host", request.host.id, "--scope", "project", "--project", str(request.project)]
++
++    @staticmethod
++    def _identity(skill, data):
++        expected = {"name": skill.name, "source": f"github.com/{skill.source}", "sha": skill.revision,
++                    "skill_path": skill.path, "scanners": [SCANNER]}
++        if (any(data.get(k) != v for k, v in expected.items()) or data.get("skill_name") not in (None, skill.name)
++                or "override" in data):
++            raise Refused("unverified Guard source, name or scanner")
++
++    def check(self, request):
++        skill = request.skill
++        _, key = self.lock(request)
++        if key in self._entries(request):
++            raise Refused("Guard lock key already occupied")
++        code, data = self._run(["check", *self._source(skill)])
++        verdict = data.get("verdict")
++        if not isinstance(verdict, str) or CODES.get(verdict) != code:
++            raise Refused("Guard verdict does not match exit code")
++        if verdict == "BLOCK":
++            return Evidence(Verdict.BLOCK)
++        self._identity(skill, data)
++        folder = safe(self.cache / "quarantine" / skill.revision / skill.name)
++        if data.get("quarantine") != str(folder) or not isinstance(data.get("findings"), list):
++            raise Refused("unexpected quarantine or missing findings")
++        tree, _ = snapshot(folder)
++        token = make_token(skill.name, skill.revision, tree)
++        if data.get("tree_hash") != tree or data.get("token") != token:
++            raise Refused("Guard content mismatch")
++        findings = []
++        for f in data["findings"]:
++            if (not isinstance(f, dict) or f.get("severity") not in SEVERITIES or f.get("category") not in CATEGORIES
++                    or not isinstance(f.get("rule"), str) or not isinstance(f.get("message"), str)):
++                raise Refused("invalid Guard finding")
++            if (f["severity"] in ("HIGH", "CRITICAL") or f["category"] in ("scanner_error", "scanner_partial")
++                    or (f["severity"] == "MEDIUM" and verdict == "PASS")):
++                raise Refused("unsafe or incomplete Guard scan")
++            findings.append(f"{f['severity']} {f['rule']} {f['message']}")
++        return Evidence(Verdict[verdict], tuple(findings), tree, token,
++                        (f"skillspector@{SCANNER['version']}@{SCANNER['commit']}",))
++
++    def install(self, proposal):
++        request, evidence = proposal.request, proposal.evidence
++        _, key = self.lock(request)
++        before = self._entries(request)
++        if (key in before or proposal.security != self.id or proposal.lifecycle != self.id
++                or evidence.verdict not in (Verdict.PASS, Verdict.REVIEW)):
++            raise Refused("invalid Guard installation plan")
++        review = evidence.verdict == Verdict.REVIEW
++        ledger = self._ledger(request)
++        args = ["install", *self._source(request.skill), *self._project(request),
++                "--token", evidence.token, "--expected-verdict", evidence.verdict.name]
++        _, entry = self._run(args + (["--accept-review"] if review else []))
++        self._verify_append(request, ledger, "install", evidence.verdict.name)
++        if (entry.get("verdict") != evidence.verdict.name or entry.get("accept_review") is not review
++                or self._entries(request) != {**before, key: entry}):
++            raise Refused("unexpected Guard installation result")
++
++    def verify(self, receipt):
++        request = receipt.request
++        _, key = self.lock(request)
++        entry = self._entries(request).get(key, {})
++        self._identity(request.skill, entry)
++        if (entry.get("path") != str(request.target) or entry.get("scope") != "project"
++                or entry.get("host") != request.host.id or entry.get("backup", True) is not None
++                or entry.get("verdict") not in ("PASS", "REVIEW")
++                or entry.get("accept_review") is not (entry["verdict"] == "REVIEW")
++                or entry.get("tree_hash") != receipt.tree_hash):
++            raise Refused("Guard installation record mismatch")
++        return entry
++
++    def uninstall(self, removal):
++        receipt = removal.receipt
++        request = receipt.request
++        name = request.skill.name
++        _, key = self.lock(request)
++        before = self._entries(request)
++        entry = self.verify(receipt)
++        if before.pop(key, None) != entry:
++            raise Refused("Guard lock changed")
++        ledger = self._ledger(request)
++        _, data = self._run(["uninstall", name, *self._project(request),
++                             "--expected-tree", removal.current_hash, "--expected-lock", lock_digest(entry),
++                             "--archive-id", removal.backup.name[:32], "--recovery", receipt.recovery])
++        self._verify_append(request, ledger, "uninstall", entry["verdict"])
++        expected = {"name": name, "scope": "project", "host": request.host.id,
++                    "backup": str(removal.backup), "restored_backup": False}
++        if data != expected or self._entries(request) != before:
++            raise Refused("unexpected Guard removal result")
+diff --git a/skill_gate/state.py b/skill_gate/state.py
+index fede32e..83fc4f5 100644
+--- a/skill_gate/state.py
++++ b/skill_gate/state.py
+@@ -2,7 +2,6 @@
+ 
+ from __future__ import annotations
+ 
+-import fcntl
+ import json
+ import os
+ import re
+@@ -18,7 +17,23 @@ from typing import Mapping
+ 
+ from .model import GateError, LockError, validate_skill_name
+ 
++if os.name == "nt":
++    import msvcrt
++else:
++    import fcntl
++
+ _SCOPES = ("project", "user")
++HOSTS = {"codex": ".agents", "claude-code": ".claude"}
++
++
++def host_key(host, name):
++    """Keep the original Claude key. Colon cannot occur in a valid skill name."""
++    validate_skill_name(name)
++    if host not in HOSTS:
++        raise GateError("unknown host")
++    return name if host == "claude-code" else f"{host}:{name}"
++
++
+ _SHA = re.compile(r"[0-9a-f]{40}")
+ 
+ 
+@@ -31,7 +46,7 @@ class Paths:
+ 
+     @classmethod
+     def from_env(cls, env: Mapping[str, str]) -> "Paths":
+-        home = env.get("HOME") or ""
++        home = env.get("HOME") or (env.get("USERPROFILE") if os.name == "nt" else "")
+         if not home:
+             raise GateError("HOME is not set")
+         home_path = Path(home)
+@@ -58,11 +73,13 @@ class Paths:
+             raise GateError(f"invalid scope: {scope!r} (expected 'project' or 'user')")
+         return scope
+ 
+-    def skill_dir(self, scope: str, name: str, project: Path) -> Path:
++    def skill_dir(self, scope: str, name: str, project: Path, host: str = "claude-code") -> Path:
+         self._check_scope(scope)
+         validate_skill_name(name)
++        if host not in HOSTS or (host != "claude-code" and scope != "project"):
++            raise GateError("unsupported host or scope")
+         base = project if scope == "project" else self.home
+-        return base / ".claude" / "skills" / name
++        return base / HOSTS[host] / "skills" / name
+ 
+     def skill_roots(self, scope: str, project: Path) -> list[Path]:
+         self._check_scope(scope)
+@@ -116,7 +133,10 @@ def exclusive(cache: Path, wait: float = LOCK_WAIT):
+         def open_lock() -> int:
+             try:
+                 path.parent.mkdir(parents=True, exist_ok=True)
+-                return os.open(path, os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW | os.O_CLOEXEC, 0o600)
++                if path.is_symlink() or path.resolve() != path.parent.resolve() / path.name:
++                    raise GateError(f"refusing redirected lock: {path}")
++                return os.open(path, os.O_RDWR | os.O_CREAT | getattr(os, "O_NOFOLLOW", 0)
++                               | getattr(os, "O_CLOEXEC", 0), 0o600)
+             except OSError as error:
+                 raise GateError(f"cannot open {path}: {error}") from None
+ 
+@@ -124,7 +144,13 @@ def exclusive(cache: Path, wait: float = LOCK_WAIT):
+         try:
+             while True:
+                 try:
+-                    fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
++                    if os.name == "nt":
++                        try:
++                            msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)
++                        except PermissionError as exc:
++                            raise BlockingIOError from exc
++                    else:
++                        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                     if _same_file(fd, path):
+                         break
+                     new = open_lock()  # the file was replaced while we waited: our lock would exclude nobody
+diff --git a/tests/helpers.py b/tests/helpers.py
+index 1d5df90..f5a2aa4 100644
+--- a/tests/helpers.py
++++ b/tests/helpers.py
+@@ -178,6 +178,14 @@ class FakeScanner:
+ 
+ 
+ class TempDirTest(unittest.TestCase):
++    def make_symlink(self, target, link):
++        try:
++            Path(link).symlink_to(target, target_is_directory=Path(target).is_dir())
++        except OSError as exc:
++            if getattr(exc, "winerror", None) == 1314:
++                self.skipTest("Windows requires Developer Mode or the symlink privilege")
++            raise
++
+     def setUp(self) -> None:
+         self._tmp = tempfile.TemporaryDirectory()
+         self.tmp = Path(self._tmp.name)
+diff --git a/tests/test_cli.py b/tests/test_cli.py
+index 0f90dc9..99da7f2 100644
+--- a/tests/test_cli.py
++++ b/tests/test_cli.py
+@@ -299,7 +299,10 @@ class RealIoTest(unittest.TestCase):
+             self.assertEqual(realio.scanner_runner(["skillspector", "--version"], 30), (5, "out", "err"))
+         finally:
+             realio.subprocess.run = original
+-        self.assertLessEqual(set(seen["env"]), {"PATH", "HOME", "LANG", "LC_ALL"})
++        allowed = {"PATH", "HOME", "LANG", "LC_ALL"}
++        if sys.platform == "win32":
++            allowed.update({"SYSTEMROOT", "TEMP", "TMP", "USERPROFILE", "PYTHONUTF8"})
++        self.assertLessEqual(set(seen["env"]), allowed)
+         self.assertEqual(seen["timeout"], 30)
+ 
+ 
+diff --git a/tests/test_gate.py b/tests/test_gate.py
+index eeabcb2..06a6390 100644
+--- a/tests/test_gate.py
++++ b/tests/test_gate.py
+@@ -178,11 +178,11 @@ class CheckTest(GateTestCase):
+         self.assertFalse((result.quarantine / "planted.md").exists())
+ 
+     def test_symlink_escape_and_binary_block(self):
+-        for kind in ["symlink", "binary"]:
++        for kind in ["binary", "symlink"]:
+             with self.subTest(kind=kind):
+                 source = self.publish("clean")
+                 if kind == "symlink":
+-                    os.symlink("../../../../etc/passwd", source / "escape")
++                    self.make_symlink("../../../../etc/passwd", source / "escape")
+                 else:
+                     (source / "blob.bin").write_bytes(b"\x7fELF\x00\x00")
+                 self.archives[SHA] = repo_tarball({"skills/clean": source})
+@@ -276,7 +276,7 @@ class InstallTest(GateTestCase):
+         result = self.checked("clean")
+         skills = self.project / ".claude/skills"
+         skills.mkdir(parents=True)
+-        os.symlink(self.tmp, skills / "clean")
++        self.make_symlink(self.tmp, skills / "clean")
+         with self.assertRaises(GateError):
+             install("owner/repo", "clean", "project", result.token, self.runtime(), self.project)
+ 
+@@ -749,7 +749,10 @@ class NameCollisionTest(GateTestCase):
+         self.publish("clean")
+         helper = self.project / ".claude/skills/helper"
+         helper.mkdir(parents=True)
+-        os.mkfifo(helper / "SKILL.md")  # must not block
++        with self.subTest(kind="fifo"):
++            if not hasattr(os, "mkfifo"):
++                self.skipTest("no POSIX FIFO support")
++            os.mkfifo(helper / "SKILL.md")  # must not block
+         weird = self.project / ".claude/skills/weird"
+         weird.mkdir()
+         (weird / "SKILL.md").write_bytes(b"---\nname: \xff\xfe\n---\n")
+@@ -764,16 +767,16 @@ class NameCollisionTest(GateTestCase):
+         outside.write_text("---\nname: clean\ndescription: x\n---\n", encoding="utf-8")
+         helper = self.project / ".claude/skills/helper"
+         helper.mkdir(parents=True)
+-        os.symlink(outside, helper / "SKILL.md")
++        self.make_symlink(outside, helper / "SKILL.md")
+         linked = self.project / ".claude/skills/linked"
+-        os.symlink(self.tmp / "published" / "clean", linked)  # a symlinked folder: its name counts, its content not
++        self.make_symlink(self.tmp / "published" / "clean", linked)  # count the folder name only
+         self.try_install()
+ 
+     def test_symlinked_folder_name_counts(self):
+         self.publish("clean")
+         (self.project / ".agents/skills").mkdir(parents=True)
+-        os.symlink(self.tmp, self.project / ".agents/skills/clean")
+-        self.assert_refused(".agents/skills/clean")
++        self.make_symlink(self.tmp, self.project / ".agents/skills/clean")
++        self.assert_refused(Path(".agents/skills/clean"))
+ 
+     def test_override_install_is_guarded_too(self):
+         self.publish("clean")
+diff --git a/tests/test_project_hosts.py b/tests/test_project_hosts.py
+new file mode 100644
+index 0000000..0656a8d
+--- /dev/null
++++ b/tests/test_project_hosts.py
+@@ -0,0 +1,94 @@
++"""Host-aware CLI engine tests, no Skilleto import or network needed."""
++from unittest.mock import patch
++
++from skill_gate.gate import audit, check, install, lock_digest, uninstall
++from skill_gate.model import GateError
++from skill_gate.state import host_key, load_lock
++from skill_gate.treehash import tree_hash
++from tests.test_gate import GateTestCase
++
++
++class ProjectHosts(GateTestCase):
++    def setUp(self):
++        super().setUp()
++        self.publish("clean")
++        self.rt = self.runtime()
++        self.token = check("owner/repo", "clean", self.rt).token
++        self.lock = self.paths.lock_file("project", self.project)
++        self.target = self.project / ".agents/skills/clean"
++
++    def put(self, host="codex", verdict="PASS", **kwargs):
++        return install("owner/repo", "clean", "project", self.token, self.rt, self.project,
++                       host=host, expected_verdict=verdict, **kwargs)
++
++    def plan(self, entry):
++        return dict(host=entry["host"], expected_tree=tree_hash(self.target),
++                    expected_lock=lock_digest(entry), archive_id="a" * 32, recovery="atomic")
++
++    def remove(self, **args):
++        return uninstall("clean", "project", self.rt, self.project, **args)
++
++    def test_codex_only_and_independent_peer(self):
++        codex = self.put()
++        self.assertTrue(self.target.is_dir())
++        self.assertFalse((self.project / ".claude").exists())
++        claude = self.put("claude-code")
++        self.assertEqual(load_lock(self.lock)["skills"], {"codex:clean": codex, "clean": claude})
++        self.assertEqual(audit(["project"], self.rt, self.project), [])
++        with self.assertRaises(GateError):
++            self.remove()  # legacy uninstall cannot remove an SDK entry
++        self.remove(**self.plan(codex))
++        self.assertFalse(self.target.exists())
++        self.assertEqual(load_lock(self.lock)["skills"], {"clean": claude})
++        self.assertTrue((self.project / ".claude/skills/clean").is_dir())
++
++    def test_no_overwrites_or_different_peer(self):
++        self.put()
++        (self.target / "user-file").write_bytes(b"keep")
++        for host in ("codex", "claude-code"):
++            with self.assertRaises(GateError):
++                self.put(host)
++        self.assertTrue((self.target / "user-file").exists())
++
++    def test_project_only_and_verdict_must_match(self):
++        with self.assertRaises(GateError):
++            self.put(verdict="REVIEW")
++        with self.assertRaises(GateError):
++            self.put(override="not supported for project hosts")
++        with self.assertRaises(GateError):
++            install("owner/repo", "clean", "user", self.token, self.rt, self.project, host="codex")
++        with self.assertRaises(GateError):
++            host_key("unknown", "clean")
++        self.assertFalse(self.target.exists())
++
++    def test_tree_lock_and_archive_id_checked_inside_guard(self):
++        entry = self.put()
++        plan = self.plan(entry)
++        for override in ({"expected_lock": "f" * 64}, {"expected_tree": "0" * 64},
++                         {"archive_id": "../bad"}, {"recovery": "delete"}):
++            with self.subTest(override=override), self.assertRaises(GateError):
++                self.remove(**{**plan, **override})
++        (self.target / "after-approval").write_bytes(b"stop")
++        with self.assertRaises(GateError):
++            self.remove(**plan)
++        self.assertTrue(self.target.is_dir())
++        self.assertEqual(load_lock(self.lock)["skills"], {"codex:clean": entry})
++
++    def test_recover_after_lock_write_error(self):
++        entry = self.put()
++        with patch("skill_gate.gate.save_lock", side_effect=OSError("disk")), self.assertRaises(OSError):
++            self.remove(**self.plan(entry))
++        self.assertEqual(tree_hash(self.target), entry["tree_hash"])
++        self.assertEqual(load_lock(self.lock)["skills"]["codex:clean"], entry)
++
++    def test_no_cross_filesystem_fallback_or_backup_overwrite(self):
++        entry = self.put()
++        plan = self.plan(entry)
++        with patch("pathlib.Path.rename", side_effect=OSError("cross-device")), self.assertRaises(OSError):
++            self.remove(**plan)
++        self.assertTrue(self.target.is_dir())
++        dest = self.project / ".skilleto/backups" / (plan["archive_id"] + "-clean")
++        dest.mkdir()
++        with self.assertRaises(GateError):
++            self.remove(**plan)
++        self.assertTrue(self.target.is_dir())
+diff --git a/tests/test_scanner_pin.py b/tests/test_scanner_pin.py
+index c83db65..1803b8e 100644
+--- a/tests/test_scanner_pin.py
++++ b/tests/test_scanner_pin.py
+@@ -2,6 +2,7 @@
+ 
+ import copy
+ import json
++import os
+ import unittest
+ from pathlib import Path
+ 
+@@ -71,7 +72,7 @@ class VersionAndRepositoryTest(unittest.TestCase):
+ 
+ 
+ class IdentifyTest(TempDirTest):
+-    def which_for(self, exe, link=True):
++    def which_for(self, exe, link=os.name != "nt"):
+         if link:
+             bin_dir = self.tmp / "home" / ".local" / "bin"
+             bin_dir.mkdir(parents=True)
+@@ -183,7 +184,7 @@ class IdentifyTest(TempDirTest):
+ 
+     def _dangling(self):
+         link = self.tmp / "dangling"
+-        link.symlink_to(self.tmp / "missing-target")
++        self.make_symlink(self.tmp / "missing-target", link)
+         return lambda command: str(link)
+ 
+ 

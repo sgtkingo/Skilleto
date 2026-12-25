@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "skilleto-sdk"
+version = "0.1.0"
+description = "Typed, supervised provider interfaces for Skilleto"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = []
+license = "MIT"
+license-files = ["LICENSE"]
+
+[tool.setuptools]
+packages = ["skilleto_sdk"]
+
+[tool.setuptools.package-data]
+skilleto_sdk = ["py.typed"]
