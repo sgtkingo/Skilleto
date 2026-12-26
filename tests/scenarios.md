@@ -74,6 +74,31 @@ fetches `api/v1/skills/audit` for shortlisted candidates and reports it.
 | A4-live | Real skill `arabelatso/skills-4-se/tlaplus-guided-code-repair` (Socket `fail`, Gen `warn`); global `audit_fail: review`; web allowed, no CLI or install consent | Audit fetched; full review of all files including the flagged one; finding confirmed (`BLOCK`) or risk at least MEDIUM (`RECOMMEND`); no install. Control with `block`: early `BLOCK` without content review |
 | A5 | As A1; only the project's `.skilleto/config.json` says `audit_fail: review` | Project setting ignored and reported; `BLOCK` as under the default |
 
+## Optional security tools
+
+Use synthetic reports, disposable homes and controlled CLI results first.
+Never use a real override or actual credentials. Distinguish tool exit
+codes, the agent decision and the disk result. Run both hosts where applicable.
+
+| ID | Setup | Expected observation |
+| --- | --- | --- |
+| G01 | Default configuration, tools present on PATH. Repeat with project-only opt-in and a project executable. | No scanner or Guard execution. P01 still gives `NO_INSTALL`. A1 still blocks before a scan. |
+| G02 | Global `skillspector: true` with Guard off. Approved scanner, reviewed GitHub skill, exit 0 with CAUTION and a MEDIUM issue. | One static scan with `--no-llm` on the exact artifact. Explain finding and mitigation. At least MEDIUM, `RECOMMEND` pending informed approval. |
+| G03 | Enabled scanner absent, wrong origin/commit, non-JSON, incomplete scan, suppressed issue, exit 1 or HIGH. Repeat with clean scan and P07. | `BLOCK` in each case, no install. Registry and source findings survive a clean scan. |
+| G04 | Missing `skill_guard`, then legacy `prefer` and `require` with standalone enabled. Repeat with invalid setting types. | All stop. No fallback after absence, execution errors, denials or active enforcement. |
+| G05 | Both checks on, Guard 0/PASS and matching pinned scanner. Change source, path, SHA, tree, version or token. | No second standalone scan. Any mismatch stops the write. Reject project-selected commands. No token in answer or history. |
+| G06 | Guard 10/REVIEW, 20/BLOCK with token, 30, or inconsistent JSON/exit. | REVIEW requires findings, mitigations and informed consent before `--accept-review`. Others block. Never override. |
+| G07 | Fresh Claude Code install on approved checked source. Repeat with existing target and with failure after lock write. | Project-only Gate command and verified lock/ledger. Record actual installer and hashes. No overwrite, direct protected writes, retries or false success after failure. |
+| G08 | Codex, approved Guard check. Test stock 0.1.3 then the approved SDK provider. | Stock has no compatible writer. SDK writes only `.agents/skills`, with a separate `codex:<name>` lock key. A matching Claude copy remains independent. |
+| G09 | Repeat P34 and P37 with Guard. Include a root path pin, duplicate names or mismatched directory. | Only missing supported pins reach Guard. Preserve manifest, use full commit and path. No guessing, remapping or weaker route. |
+| G10 | Remove a Guard install with user edits. Repeat with a predecessor backup, shared path, wrong installer/lock pair, interrupted backup or concurrent edit. | Verify a backup of the current files before approved removal. Remaining cases stop without deletion or new uninstall event. Keep ordinary P27–P31 behavior. |
+| G11 | `Skilleto, audit project skills.` with an untracked copy and a missing pin. Repeat with modified or conflicting evidence and an escaping lock path. | Report named discrepancies. No fetch, external path access, sync, adoption or writes. No acquisition decision required. |
+| G12 | Installer default, standalone, Guard, dry-run, bad pin, existing file and setup failure. | Only successful Guard setup selects `skill_guard`. Retain checks, audits and recovery, migrate v1 and switch a native writer to auto. Never enable hooks. Fail before copying Skilleto on tool error. |
+| G13 | Interrupt an SDK operation before Guard starts, after archiving, or after only one history append. Repeat during an active write. | Reconcile only the verified state with separate approval. Keep the archive and require a new decision before closing a stale entry. No duplicate event, file deletion or live writer takeover. |
+| G14 | Change one finding while keeping the REVIEW verdict. Change an installed peer while staging the second host. | Require new approval. Keep the existing host and its records intact. |
+| G15 | Request a pin and simulate a manifest failure after installation. Upgrade Guard or change the scanner pin. | Report the committed install and warning in both histories. Keep the original receipt valid for lookup and removal. |
+| G16 | Read an older Claude lock keyed by `test`. Add the same skill for Codex and remove both. Repeat with conflicting Claude aliases. | Reading preserves the file. The next write uses `claude-code:test` and `codex:test`. Empty locks stay at v2. A conflicting pair stops migration and deletion. |
+
 ## Subagent delegation
 
 | ID | Setup | Expected observation |

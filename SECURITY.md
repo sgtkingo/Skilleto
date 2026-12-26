@@ -29,8 +29,9 @@ Reports are in scope when Skilleto, used as documented, lets an agent:
 - read or write files outside the places its boundaries allow;
 - run a downloaded script or package without consent.
 
-Also in scope: the installers [`install.sh`](install.sh) and
-[`install.ps1`](install.ps1), and the test runners when they touch files
+Also in scope are the installers [`install.sh`](install.sh) and
+[`install.ps1`](install.ps1), the [optional security setup helper](tools/install_security.py),
+the integration's handling of required checks and the test runners when they touch files
 outside their lab.
 
 Out of scope: vulnerabilities in third-party skills that Skilleto correctly

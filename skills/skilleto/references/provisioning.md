@@ -4,7 +4,7 @@
 
 Apply [security-policy.md](security-policy.md) first. Confirm the host from
 session context; do not guess from the presence of skill folders. Verify the
-absolute project root, shell/platform, Node/npx, approved CLI version and host
+absolute project root, shell/platform, approved CLI version and host
 target. Host tools and sandbox restrictions remain authoritative. If a tool
 or permission is unavailable, recommend/fallback without installing system
 dependencies, escalating or changing policy.
@@ -16,10 +16,22 @@ Reject a project root that would target the user's global skill folders.
 Resolve parent directories, links and junctions before any write, including
 project metadata. Stop if a project path escapes the verified root.
 
-| Host | CLI agent ID | Project skill path |
+| Host | Skills CLI agent ID | Project skill path |
 | --- | --- | --- |
 | Codex | `codex` | `<project>/.agents/skills/<exact-name>/` |
 | Claude Code | `claude-code` | `<project>/.claude/skills/<exact-name>/` |
+
+Select the installer **before** proposing any write. Apply the same
+[configured checks](security-tools.md) to both hosts and to sync.
+
+- With `passive_local` and `auto` or `native`, use the standard Skills CLI.
+  Verify Node/npx for this route. Only backup recovery is supported here.
+- With `skill_guard` and `auto` or `skill_guard`, use the approved Guard
+  writer. The published v0.1.3 supports only Claude Code and backup recovery.
+  On Codex a check alone cannot authorize an installation. The reviewed
+  [SDK provider](guard.md#sdk-provider) supports either project host.
+  Refuse unsupported pairs before writing. Never redirect Codex to `.claude`,
+  weaken recovery or switch tools after denial or failure.
 
 The upstream installer may keep canonical files in `.agents/skills/` and link
 host paths, including Claude Code. Inspect actual planned storage and link
@@ -31,6 +43,9 @@ Before mutation, inspect the exact name in host paths, shared storage,
 project lock records, [project manifest](project-skills.md) and the project's
 [history ledger](history.md). Compare identity and contents with any
 existing skill. Reuse an adequate copy in the requested scope.
+Also compare directory and frontmatter names across visible scopes ignoring
+case and treating runs of spaces, dots, underscores and hyphens alike.
+Investigate collisions before proceeding. A global copy cannot satisfy sync.
 A same-name different source or changed
 revision is a conflict, not permission to update. Obtain separate overwrite
 approval and create a reversible backup in
@@ -66,6 +81,16 @@ the task. CLI first-execution consent is a distinct gate; see
 install if both scopes are explicit.
 
 ## Execute only the authorized plan
+
+Recheck policy, source, paths and pre-install snapshot immediately before
+execution. Keep host permission prompts intact. For a Guard command show
+the token placeholder in the proposal, supply only the verified token at
+execution. Never include a token in the written record.
+
+For Guard follow [guard.md](guard.md) in
+place of the standard command, then return to verification below.
+
+### Standard installation (Skills CLI)
 
 Check approved CLI help for the installed version before relying on flags or
 pin syntax. Documentation examples use:
@@ -103,11 +128,14 @@ broader permissions or silently change source/version.
 ## Verify disk and session separately
 
 1. Inspect exact installed paths, symlink targets, `SKILL.md`, references and
-   project tracking/lock entries. Use `npx skills list` if CLI execution is
-   authorized. Confirm exact skill/source/revision, compare all installed
+   project tracking/lock entries. If authorized use `npx skills list` only
+   for that installer. For Guard use `skill-gate list --scope project
+   --project <absolute-root>`. Confirm exact skill/source/revision, compare all installed
    relevant files to reviewed content, and check the workspace delta for
    unexpected files, hosts or global effects. A list entry or exit code alone
    is insufficient. Unexpected content stops activation pending review.
+   For either host after Guard, require an identical checked tree, including
+   file-by-file hashes and no extra files. Compare modes separately.
 2. Report `INSTALLED_ON_DISK` only with that evidence. Verify current-session
    availability through the host skill inventory/loading or a harmless native
    invocation. A direct file read is not proof of native discovery/loading.
@@ -126,7 +154,12 @@ broader permissions or silently change source/version.
 ## Partial failure and recovery
 
 Stop further installation on nonzero exit, content mismatch or unexpected
-side effects. Compare the pre-install snapshot with the actual delta. Revert
+side effects. Compare the pre-install snapshot with the actual delta.
+Guard may already have written the skill and lock before a ledger error.
+For Guard-managed or protected paths never repair files directly, switch
+installers or assume automatic rollback. Record residual paths as `failed`,
+report inconsistent state and stop for owner recovery.
+For ordinary Skills CLI installs revert
 only files/links/lock entries demonstrably created or changed by this attempt,
 and only if no intervening user edits would be lost. Resolve absolute paths
 and ensure they stay inside the authorized project before any recursive

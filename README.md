@@ -27,7 +27,7 @@ npx skills add sgtkingo/Skilleto --skill skilleto -g -a codex
 
 The `-g` flag applies to Skilleto itself. Start a new agent session in your project and say *Use Skilleto* with your task.
 
-[Install](#install) · [Project skills](#project-skills) · [How to use it](#how-to-use-it) · [How it works](#how-it-works) · [Roadmap](#roadmap) · [Contributing](#contributing) · [skills.sh](https://www.skills.sh/sgtkingo/skilleto/skilleto)
+[Install](#install) · [Project skills](#project-skills) · [How to use it](#how-to-use-it) · [Security tools](#optional-security-tools) · [Roadmap](#roadmap) · [Contributing](#contributing) · [skills.sh](https://www.skills.sh/sgtkingo/skilleto/skilleto)
 
 </div>
 
@@ -68,6 +68,11 @@ Skilleto checks the current project for your agent, reviews missing skills
 at the recorded revisions and asks before installing them. It reports
 conflicts and leaves existing skills and the manifest alone. Opening a
 project never starts a sync.
+
+To compare the current files with recorded hashes, pins and installer
+records, ask *Skilleto, audit project skills.* This is a read-only local
+check. It reports missing, modified, untracked or unverifiable copies
+without installing or removing anything.
 
 ## The idea
 
@@ -158,11 +163,53 @@ instead, at a risk of at least MEDIUM, set this in `~/.skilleto/config.json`,
 or ask Skilleto to change it:
 
 ```json
-{"v": 1, "audit_fail": "review"}
+{"v": 2, "security": {"audit_fail": "review"}}
 ```
 
 A project's own `.skilleto/config.json` cannot relax this setting, because it
 can come from a cloned repository.
+
+### Optional security tools
+
+Codex and Claude Code can both use [NVIDIA SkillSpector](https://github.com/NVIDIA/SkillSpector/tree/9af01233e8f77a83c230829787e243e56d5c24e7)
+for static analysis, directly or through [skilleto-guard](https://github.com/MilJav11/skilleto-guard/tree/v0.1.3).
+The default user policy in `~/.skilleto/config.json` works without either tool.
+
+```json
+{
+  "v": 2,
+  "security": {
+    "provider": "passive_local",
+    "checks": {"registry_audits": true, "skillspector": false},
+    "audit_fail": "block"
+  },
+  "lifecycle": {"provider": "auto", "recovery": "backup"}
+}
+```
+
+| `security.provider` | Effect |
+| --- | --- |
+| `passive_local` | Review the source and use the native installer. Enable standalone scanning with `checks.skillspector`. |
+| `skill_guard` | Require Guard and its pinned scanner, including sync. Guard rechecks before writing. |
+
+`checks.registry_audits` controls registry checks for both providers.
+Configure sources separately in `~/.skilleto/registries.json`. The default
+adapter reads skills.sh audits from providers such as Socket and Snyk.
+
+```json
+{"v":1,"registries":{"skills_sh":{"enabled":true,"discovery":true,"audits":true,"priority":100}}}
+```
+
+Select `skill_guard` to use its scanner once per check even when standalone
+scanning is enabled. Missing providers stop the operation. Existing v1
+`prefer` and `require` settings both select Guard. Source review and consent
+always apply. See [policy and migration](skills/skilleto/references/security-policy.md#user-security-settings).
+
+The [optional SDK](sdk/README.md) separates security, registry, lifecycle
+and host integration. The [Guard development patch](integrations/skill-guard/README.md)
+adds project writes for Codex and Claude Code, independent lock entries
+and reversible removal. `--with-guard` still installs the published 0.1.3,
+which can only write Claude Code projects. See [setup and limits](docs/SECURITY-TOOLS.md).
 
 ## Roadmap
 
@@ -175,6 +222,8 @@ can come from a cloned repository.
 The initial discovery ecosystem is [skills.sh](https://skills.sh), leveraging its [find-skills](https://www.skills.sh/vercel-labs/skills/find-skills) workflow. Initial target agents include **Codex** and **Claude Code**.
 
 The pure-skill PoC is implemented in [`skills/skilleto/`](skills/skilleto/SKILL.md).
+The [security roadmap](docs/PLAN.md#optional-security-roadmap) tracks
+shared checks, host-specific installation and reversible removal.
 See the [PoC overview](docs/README.md), [deployment runbook](docs/DEPLOY.md)
 and [verification results](tests/results.md) for setup and current test coverage.
 
@@ -225,6 +274,30 @@ irm https://raw.githubusercontent.com/sgtkingo/Skilleto/main/install.ps1 | iex
 
 Run the same installer with `SKILLETO_UPDATE=1` to update Skilleto.
 See the [PoC overview](docs/README.md#quick-start) for all options.
+
+### Install with a security tool
+
+From a reviewed checkout, choose **one** option. These user-wide installs
+require Git, uv and Python 3.12. They download pinned sources and build
+third-party dependencies. **Installing Guard also enables it** in your
+[user settings](#optional-security-tools) for both hosts. Installing only
+SkillSpector leaves your settings unchanged. Neither option enables hooks.
+Published Guard 0.1.3 supports checks on Codex but can write only Claude
+Code projects. Codex installation requires the development adapter.
+
+```sh
+# Linux, macOS or WSL. Choose your host with SKILLETO_HOST.
+SKILLETO_SOURCE=. SKILLETO_HOST=codex sh install.sh --with-guard
+# Or install just the scanner alongside Skilleto
+SKILLETO_SOURCE=. sh install.sh --with-skillspector
+```
+
+```powershell
+# Native Windows, in a shell that permits local scripts
+$env:SKILLETO_SOURCE = '.'
+$env:SKILLETO_HOST = 'codex'
+.\install.ps1 -WithSkillSpector
+```
 
 Then start a new agent session, give it a task and say *Use Skilleto*.
 

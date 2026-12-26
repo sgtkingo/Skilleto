@@ -1,4 +1,11 @@
-# Bounded discovery through skills.sh
+# Bounded discovery
+
+Read [user policy and registry selection](security-policy.md#user-security-settings)
+before querying any source. Only use enabled discovery adapters. The built-in
+workflow below covers `skills_sh`. Respect the shared budget across sources.
+If disabled, skip the corresponding queries. Apply each enabled audit adapter
+only when `security.checks.registry_audits` is true. Mark skipped checks in
+the report. Full source review is always required.
 
 Use only after the [capability check](workflow.md). The playbook comes from
 [find-skills on skills.sh](https://www.skills.sh/vercel-labs/skills/find-skills)

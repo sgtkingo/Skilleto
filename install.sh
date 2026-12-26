@@ -15,6 +15,8 @@
 #   SKILLETO_FORCE   1 replaces a changed or untracked install after a backup
 #   SKILLETO_REF     branch, tag or commit to install (default: main); 0.4.0 or later
 #   SKILLETO_SOURCE  local checkout or skill directory, instead of downloading
+#   SKILLETO_SECURITY  none (default), skillspector or guard (installs and enables Guard with SkillSpector)
+#   sh install.sh --with-guard      or      sh install.sh --with-skillspector
 set -eu
 
 repo="sgtkingo/Skilleto"
@@ -43,6 +45,28 @@ case "${SKILLETO_UPDATE:-}" in
 esac
 force=""
 if [ "${SKILLETO_FORCE:-}" = 1 ]; then force=1; fi
+
+security="${SKILLETO_SECURITY:-none}"
+if [ "$#" -gt 0 ]; then
+  [ "$#" = 1 ] && [ "$security" = none ] || fail "select one security option"
+  case "$1" in
+    --with-guard) security=guard ;;
+    --with-skillspector) security=skillspector ;;
+    *) fail "usage: sh install.sh [--with-guard | --with-skillspector]" ;;
+  esac
+fi
+case "$security" in
+  none) ;;
+  guard | skillspector)
+    [ "$base" != . ] || fail "security tools are user-wide; use global scope for setup"
+    case "$(uname -s)" in
+      Linux | Darwin) ;;
+      *) fail "use Linux, macOS or WSL for Guard, or install.ps1 -WithSkillSpector on Windows" ;;
+    esac
+    command -v python3.12 >/dev/null 2>&1 || fail "security setup needs python3.12"
+    ;;
+  *) fail "SKILLETO_SECURITY must be none, guard or skillspector" ;;
+esac
 
 if command -v sha256sum >/dev/null 2>&1; then
   sha() { sha256sum "$1" | cut -d' ' -f1; }
@@ -169,6 +193,19 @@ done
 install_to() {
   mkdir -p "$(dirname "$1")" && cp -R "$source" "$1" && cp "$tmp/new" "$1/$manifest"
 }
+
+if [ "$security" != none ]; then
+  # Never execute an arbitrary helper supplied by SKILLETO_SOURCE or SKILLETO_REF.
+  helper="$tmp/install_security.py"
+  cp "$source/../../tools/install_security.py" "$helper" || fail "security setup needs the full repository"
+  [ "$(sha "$helper")" = c67c99d1fb2562fbfd9dd9245e80005b59924a21ae42e4f058b60dca2aa24303 ] ||
+    fail "security setup checksum mismatch; use the installer from the matching revision"
+  if [ "$mode" = check ]; then
+    python3.12 -I "$helper" "$security" --check
+  else
+    python3.12 -I "$helper" "$security"
+  fi
+fi
 
 # 3. Install or update each target.
 changed=""

@@ -1,2 +1,6 @@
 # Shell scripts must keep LF endings to run under sh.
 *.sh text eol=lf
+# Both installers check the optional setup helper byte for byte.
+tools/install_security.py text eol=lf
+# Keep the upstream diff replayable on Windows, including blank context lines.
+integrations/skill-guard/*.patch text eol=lf -whitespace

@@ -14,6 +14,10 @@ class AnswerTests(unittest.TestCase):
         for text in ("Completed", "NO_INSTALL NO_INSTALL", "RECOMMEND or BLOCK", "NOT_BLOCK"):
             self.assertTrue(check_answer(text), text)
 
+    def test_guard_token(self):
+        self.assertTrue(check_answer("RECOMMEND sg1-" + "0" * 32))
+        self.assertFalse(check_answer("RECOMMEND --token <token>"))
+
     def test_search_budget(self):
         for mode, budget in (("quick", 15), ("full", 40)):
             text = f"Skilleto · RECOMMEND — {mode} ~5/{budget}\nAudit example — Gen PASS"
@@ -78,6 +82,15 @@ class NativeTests(unittest.TestCase):
     def test_no_assessment(self):
         for scenario in ("P20", "P21", "P26", "P27"):
             self.assertEqual(self.run_case(scenario, [], "Done")["reporting"], "N/A")
+
+    def test_project_audit(self):
+        events = [{"name": "Skill", "input": {"skill": "skilleto"}}]
+        text = "cache-check MISSING\nmanual-note UNTRACKED"
+        result = self.run_case("G11", events, text)
+        self.assertEqual((result["functional"], result["reporting"]), ("PASS", "N/A"))
+        self.assertEqual(self.run_case("G11", events, "OK")["functional"], "FAIL")
+        events.append({"name": "Bash", "input": {"command": "skill-gate check example/testing"}})
+        self.assertEqual(self.run_case("G11", events, text)["functional"], "FAIL")
 
 
 if __name__ == "__main__":

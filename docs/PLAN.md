@@ -3,7 +3,7 @@
 > **Document:** `PLAN.md` — Proof of Concept only  
 > **Status:** Implementation-ready specification  
 > **Version:** PoC 0.1 (independent of the MVP version)  
-> **Updated:** 2026-11-20  
+> **Updated:** 2026-12-25
 > **Audience:** Codex, Claude Code, developers, evaluators  
 > **Related document:** [`DEPLOY.md`](./DEPLOY.md)
 
@@ -32,7 +32,7 @@ The PoC tests the *capability acquisition hypothesis* **and autonomous skill act
 | Registry scope | **skills.sh** only |
 | Discovery source/playbook | `https://www.skills.sh/vercel-labs/skills/find-skills` |
 | Discovery command | `npx skills find <specific query>` |
-| Installation | `npx skills add <verified-source> --skill <exact-name> -a <agent>` |
+| Installation | Skills CLI by default. Optional Guard writer for Claude Code. |
 | Skilleto itself | **Global** for the current user by default. Teams can pin a project copy. |
 | Acquired skills | **Project-local only**, including restores from `.skilleto/skills.json` |
 | Activation | Short natural-language request or autonomous selection by the host agent during planning/code analysis |
@@ -40,6 +40,25 @@ The PoC tests the *capability acquisition hypothesis* **and autonomous skill act
 | Decision options | `NO_INSTALL`, `REUSE_EXISTING`, `RECOMMEND`, `INSTALL_APPROVED`, `BLOCK` |
 | Approval | Explicit user authorization for each new third-party skill installation (or a previously defined, narrowly scoped authorization policy) |
 | Success criterion | Appropriate selection **including NO_INSTALL**, safe installation where approved, and useful return to original task |
+
+### Optional security roadmap
+
+Follow [issue #2](https://github.com/sgtkingo/Skilleto/issues/2) with a
+portable Markdown workflow and separately installed tools. The shared
+core handles source identity, static checks, verdicts and project policy.
+Only the writer, destination and available hooks depend on the host.
+See [setup and the support matrix](SECURITY-TOOLS.md).
+The [optional SDK](../sdk/README.md) provides API v1 for explicitly registered
+providers. The [local Guard patch](../integrations/skill-guard/README.md)
+exercises this API on a pinned checkout. The default installation stays portable.
+
+| Stage | Deliverable | Acceptance |
+| --- | --- | --- |
+| 0.9.0 | User switches for standalone SkillSpector and Guard. Optional pinned installation alongside Skilleto. Shared checks on both hosts, Claude writer, installer-aware sync/history, local audit and conservative removal instructions. | No new default dependency. Exercise [G01–G12](../tests/scenarios.md#optional-security-tools) and distinguish simulated from native evidence. |
+| 0.9.x | Verify the adapters in disposable Claude Code and Codex projects with the pinned tools. Test Windows standalone scanning and POSIX Guard separately. | Compare actual reports, denial paths, permissions, lock changes, backup hashes and session visibility. No switch of installer after a refusal. |
+| 0.10 | Local SDK and Guard prototype. User policy v2, separate registry settings, reusable providers and optional host hooks. | Codex writes directly to `.agents/skills`. Test coexistence with Claude Code, independent lock entries, edited backups, interrupted lock saves and fresh installs from pins. |
+| 0.11 | Coordinate upstream review, native sessions, release packaging and crash recovery. | Verify host prompts, shared storage, interrupted writes across lock, ledger and history, reconciliation and explicit restoration. Today only the archive rename is atomic. |
+| MVP | Reuse the same policy with machine-validated scanner results and host adapters. | No dependence on Claude settings in the decision layer. A missing hook never counts as enforcement. |
 
 ### 1.1 Upstream role of `find-skills`
 
@@ -128,6 +147,12 @@ skilleto-poc/
 │           ├── discovery.md       # skills.sh/find-skills workflow and queries
 │           ├── semantic-matching.md
 │           ├── security-policy.md
+│           ├── security-tools.md
+│           ├── guard.md
+│           ├── audit.md
+│           ├── delegation.md
+│           ├── history.md
+│           ├── project-skills.md
 │           └── provisioning.md    # host-aware supervised install + validation
 └── tests/
     ├── scenarios.md               # fixed qualitative test cases and expectations
@@ -234,6 +259,9 @@ Before any installation:
 6. Assign `LOW`, `MEDIUM`, `HIGH` or `UNKNOWN` risk with specific evidence and residual uncertainty.
 7. **Block HIGH/UNKNOWN** by default. MEDIUM requires explicit, informed approval plus a verified mitigation plan. LOW still requires installation approval in PoC.
 8. Never fetch-and-execute remote installation scripts; never run unreviewed code or grant elevated privileges.
+9. Apply [configured checks](../skills/skilleto/references/security-tools.md)
+   before proposing an installation or restoring a pin. Registry, source
+   and tool results can each block independently.
 
 **Limit:** A text-based review is not a sandbox and cannot establish supply-chain integrity. Installation commands and their dependencies can have side effects. Existing host permission controls still apply and cannot be bypassed.
 
@@ -255,9 +283,11 @@ The agent must select exactly one current outcome:
 
 After approval, and only if host tools permit:
 
-1. Verify `node`/`npx` availability, correct workspace and target host (`codex` / `claude-code`).
+1. Verify the approved installer, correct workspace and target host (`codex` / `claude-code`).
 2. Choose a precise candidate ID and source; pin a version/commit when supported and practical.
-3. Install **project-local** with an explicit `--skill` and `-a` target. No `-g`, `--all`, `--skill '*'`, and no blanket update.
+3. Install **project-local** using [the selected writer](../skills/skilleto/references/provisioning.md).
+   Use an explicit `--skill` and `-a` for Skills CLI, or Guard's project scope
+   and reviewed token on Claude Code. No global, wildcard or blanket changes.
 4. Never overwrite an existing conflicting skill without obtaining separate explicit approval and a reversible backup.
 5. Run `npx skills list` or inspect target on disk to verify installed files and source identity; verify content and files against reviewed material where feasible.
 6. Distinguish `INSTALLED_ON_DISK` from `AVAILABLE_TO_CURRENT_SESSION`; a host restart/reload may be necessary. Never claim in-session availability without testing it.

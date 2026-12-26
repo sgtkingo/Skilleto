@@ -1,3 +1,55 @@
+# Guard activation during Skilleto setup — 2026-12-26
+
+All 65 local tests passed with scanner fixtures on Windows. The installer
+tests use disposable homes and simulate downloads and third-party builds.
+They cover first activation, preserving existing options, v1 migration,
+check mode, concurrent edits and rollback if the config write fails.
+The earlier real scanner run below covers the SDK and the Guard integration.
+
+# Skilleto 0.10.0 SDK and Guard prototype — 2026-12-26
+
+**60 tests passed** on Windows with Python 3.12.12 and real SkillSpector
+2.13.9 enabled. This includes 23 installer and reporting checks, 14
+[SDK tests](test_sdk.py) and 23
+[integration tests](test_guard_integration.py). The [development patch](../integrations/skill-guard/README.md)
+was applied to a clean checkout of Guard `f023d29c3e99b98a6b81cce7b17d143efa913caa`.
+The resulting tree matched Guard commit `2888aac`. Of 159 targeted Guard tests,
+153 passed and six were skipped for Windows symlink privileges and POSIX
+FIFO support. The [review notes](../integrations/skill-guard/REVIEW.md)
+also document limitations of a broader Windows run.
+
+| Area | Observed |
+| --- | --- |
+| SDK | User-only policy, registry priority and independent switches, v1 compatibility, refusal on invalid data, missing providers or unapproved changes |
+| Scanner | Real NVIDIA SkillSpector 2.13.9 at `9af01233e8f77a83c230829787e243e56d5c24e7`. Tested Guard and passive use, PASS, REVIEW, BLOCK and Skilleto's stricter HIGH rule |
+| Install | Real Guard CLI parser and engine with local GitHub archives and skills.sh responses. Both hosts in one temporary project, independent locks, checked pin and both histories |
+| Recovery | Verified edited archive, interruptions before and after commit, missing history lines, missing directories, pin failure, simultaneous recovery, original evidence after upgrade and refusal of changed archives |
+| Approval | Rejected changed findings with the same verdict, a modified sibling during staging, an old adapter, and an altered lock during approval |
+| Lock migration | Read deprecated v1 and early v2 Claude records, kept historical receipts, rejected ambiguous aliases, migrated both host keys during a write and kept empty locks at v2 |
+| Launcher | Invoked the patched `bin/skill-gate` in an isolated Python subprocess for listing and managed removal |
+
+These are local integration results. Live GitHub acquisition of a candidate,
+live registry responses, actual Codex and Claude Code sessions, hooks, POSIX
+execution and abrupt power loss remain unverified in this local run.
+Interruptions were injected at specific write boundaries. The older setup
+tests below describe the published release.
+
+# Skilleto 0.9.0 optional security tools — 2026-12-25
+
+**23 offline tests passed** on Windows with Python 3.14.2 using
+`python -m unittest discover -s tests -p "test_*.py" -v`. These include
+the existing installer and reporting regression tests.
+
+| Area | Evidence | Limits |
+| --- | --- | --- |
+| [Installers](test_installers.py) | Git Bash and Windows PowerShell, temporary homes, project/global copies and updates, optional setup previews, bad helper checksum and unsupported host | PowerShell used the local script text. The shell option test simulates Linux argument handling on Git Bash. |
+| [Optional setup](test_security_setup.py) | Real detached checkout of a pinned local Git fixture. Checks for package layout, required flags, failed setup cleanup, conflicts and unchanged user policy | External GitHub downloads, scanner build, CLI launch and POSIX symlink publication simulated |
+| [Report checks](test_report_checks.py) | Synthetic G11 events, missing and untracked entries, token disclosure detection | No native agent session |
+
+The [G01–G12 scenarios](scenarios.md#optional-security-tools) describe
+acceptance criteria. Live Guard and SkillSpector scans, guarded installation,
+uninstall, hook enforcement and native agent behavior remain `NOT_RUN`.
+
 # Skilleto 0.8.1 reporting checks — 2026-12-18
 
 We ran P18, P19 and P22 three times each on Windows with Codex CLI
