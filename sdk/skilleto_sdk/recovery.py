@@ -109,9 +109,7 @@ def _inspect(home, request, provider):
     if (action not in ("install", "uninstall", "forget") or not isinstance(tx, str)
             or not re.fullmatch("[0-9a-f]{32}", tx) or receipt.lifecycle != provider.id):
         raise Refused("unexpected pending operation")
-    expected = state.event(receipt, provider, action, tx)
-    del expected["ts"]
-    if any(item.get(k) != v for k, v in expected.items()):
+    if not state.matches_event(item, receipt, provider, action, tx):
         raise Refused("pending operation does not match the request")
 
     resolution = "complete_history"

@@ -110,9 +110,12 @@ disk, lock and both histories. Never retry through another provider.
 ## Guard operation recovery
 
 The Guard adapter must support project protocol 2. New writes bind the full
-findings digest, review verdict and install ID. A v2 project lock blocks
-older Guard clients until its final managed entry is closed. The SDK can
-read matching `0.1.3+skilleto.1` receipts through the current adapter.
+findings digest, review verdict and install ID. **Guard lock v1 is deprecated.**
+Guard reads v1 and early v2 keys without modifying the file, then writes
+`claude-code:<name>` and `codex:<name>` on the next lock update. Older
+clients cannot read v2. An empty lock stays at v2. The current adapter
+recognizes matching `0.1.3+skilleto.1` and `0.1.3+skilleto.2` receipts,
+including the original Claude key in their immutable histories.
 
 Guard serializes project writes across caches with `.skill-gate.write.lock`.
 The SDK journals each approved operation in `<home>/pending/` and keeps

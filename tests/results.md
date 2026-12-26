@@ -1,12 +1,12 @@
-# Skilleto 0.10.0 SDK and Guard prototype — 2026-12-25
+# Skilleto 0.10.0 SDK and Guard prototype — 2026-12-26
 
-**59 tests passed** on Windows with Python 3.12.12 and real SkillSpector
+**60 tests passed** on Windows with Python 3.12.12 and real SkillSpector
 2.13.9 enabled. This includes 23 installer and reporting checks, 14
-[SDK tests](test_sdk.py) and 22
+[SDK tests](test_sdk.py) and 23
 [integration tests](test_guard_integration.py). The [development patch](../integrations/skill-guard/README.md)
 was applied to a clean checkout of Guard `f023d29c3e99b98a6b81cce7b17d143efa913caa`.
-The resulting tree matched Guard commit `8a80f0f`. Of 158 targeted Guard tests,
-152 passed and six were skipped for Windows symlink privileges and POSIX
+The resulting tree matched Guard commit `2888aac`. Of 159 targeted Guard tests,
+153 passed and six were skipped for Windows symlink privileges and POSIX
 FIFO support. The [review notes](../integrations/skill-guard/REVIEW.md)
 also document limitations of a broader Windows run.
 
@@ -17,6 +17,7 @@ also document limitations of a broader Windows run.
 | Install | Real Guard CLI parser and engine with local GitHub archives and skills.sh responses. Both hosts in one temporary project, independent locks, checked pin and both histories |
 | Recovery | Verified edited archive, interruptions before and after commit, missing history lines, missing directories, pin failure, simultaneous recovery, original evidence after upgrade and refusal of changed archives |
 | Approval | Rejected changed findings with the same verdict, a modified sibling during staging, an old adapter, and an altered lock during approval |
+| Lock migration | Read deprecated v1 and early v2 Claude records, kept historical receipts, rejected ambiguous aliases, migrated both host keys during a write and kept empty locks at v2 |
 | Launcher | Invoked the patched `bin/skill-gate` in an isolated Python subprocess for listing and managed removal |
 
 These are local integration results. Live GitHub acquisition of a candidate,

@@ -97,6 +97,7 @@ codes, the agent decision and the disk result. Run both hosts where applicable.
 | G13 | Interrupt an SDK operation before Guard starts, after archiving, or after only one history append. Repeat during an active write. | Reconcile only the verified state with separate approval. Keep the archive and require a new decision before closing a stale entry. No duplicate event, file deletion or live writer takeover. |
 | G14 | Change one finding while keeping the REVIEW verdict. Change an installed peer while staging the second host. | Require new approval. Keep the existing host and its records intact. |
 | G15 | Request a pin and simulate a manifest failure after installation. Upgrade Guard or change the scanner pin. | Report the committed install and warning in both histories. Keep the original receipt valid for lookup and removal. |
+| G16 | Read an older Claude lock keyed by `test`. Add the same skill for Codex and remove both. Repeat with conflicting Claude aliases. | Reading preserves the file. The next write uses `claude-code:test` and `codex:test`. Empty locks stay at v2. A conflicting pair stops migration and deletion. |
 
 ## Subagent delegation
 

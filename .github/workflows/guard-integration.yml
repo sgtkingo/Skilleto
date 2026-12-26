@@ -57,3 +57,7 @@ jobs:
           Push-Location $guard
           & $python -m unittest tests.test_project_hosts -v
           if ($LASTEXITCODE) { throw "Guard project host tests failed" }
+          if ($IsLinux) {
+            & $python -m unittest tests.test_state tests.test_gate tests.test_review_gate tests.test_try tests.test_radar_discover
+            if ($LASTEXITCODE) { throw "Guard lock compatibility tests failed" }
+          }

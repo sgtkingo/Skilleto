@@ -100,7 +100,9 @@ class Core:
             raise Refused("missing installer version")
         if cfg.recovery not in getattr(writer, "recoveries", ("backup",)):
             raise Refused("installer does not support requested recovery")
-        writer.lock(request)
+        lock = writer.lock(request)
+        if name == "skill_guard" and lock != ("skill-gate.lock.json", f"{request.host.id}:{request.skill.name}"):
+            raise Refused("Guard writer requires host-qualified v2 lock keys")
         if cfg.security == "passive_local":
             if name == "skill_guard":
                 raise Refused("Guard writes require Guard checks")

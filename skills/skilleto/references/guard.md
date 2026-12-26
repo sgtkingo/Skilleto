@@ -21,12 +21,14 @@ and `--expected-findings`. A changed finding requires fresh review. It checks th
 exact tree, pinned scanner, lock, host and target. A sibling copy is allowed
 only with separate matching host evidence and identical pinned content.
 Codex owns `.agents/skills/<name>` under the key `codex:<name>`. Claude Code
-owns `.claude/skills/<name>` under `<name>`. No shared links or replacements.
+owns `.claude/skills/<name>` under `claude-code:<name>`. No shared links or replacements.
 
-Disclose the project mutex `.skill-gate.write.lock` and the upgrade of
-`skill-gate.lock.json` to v2. Earlier writers refuse the entire project
-lock until the last managed entry is removed. Require matching project
-protocol 2 and preserve the original installer and scanner evidence.
+Disclose the project mutex `.skill-gate.write.lock` and lock migration.
+**Guard lock v1 is deprecated.** Reading v1 or early v2 leaves the file
+untouched. Guard qualifies old Claude keys on the next approved lock write.
+Reject ambiguous aliases. Earlier clients refuse the entire v2 lock, which
+stays at v2 even when empty. Require matching project protocol 2 and
+preserve the original installer, scanner evidence and history.
 
 For removal, use the original SDK provider and recovery mode from both
 histories. Review the current tree including edits, verify its lock and retain

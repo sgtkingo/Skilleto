@@ -60,7 +60,7 @@ class Integration(GateTestCase):
             raise Refused(err.getvalue())
         return code, out.getvalue()
 
-    def request(self, host=CODEX, name="clean"):
+    def request(self, host=CODEX, name="test"):
         return Request(self.project, host, Candidate("owner/repo", SHA, f"skills/{name}", name))
 
     def launch(self, argv):
@@ -77,7 +77,7 @@ class Integration(GateTestCase):
         return self.core.install(req, review=Verdict.PASS, approve=lambda _: True, **kwargs)
 
     def test_passive_scanner_independent_of_guard(self):
-        source = self.publish("clean")
+        source = self.publish("test")
         def invoke(argv):
             if os.environ.get("SKILLETO_REAL_SCANNER") == "1":
                 identity = scanner_pin.identify("skillspector")
@@ -88,7 +88,7 @@ class Integration(GateTestCase):
             if argv == ["--version"]:
                 return 0, "SkillSpector v2.13.9"
             report = real_report("clean")
-            report["skill"].update(name="clean", source=str(source))
+            report["skill"].update(name="test", source=str(source))
             return 0, json.dumps(report)
 
         scanner = SkillSpector(staged=lambda _: source, invoke=invoke)
@@ -96,7 +96,7 @@ class Integration(GateTestCase):
         self.assertEqual(self.commands, [])
 
     def test_both_hosts_removal_after_config_change_and_reinstall(self):
-        self.publish("clean")
+        self.publish("test")
         codex, claude = self.request(), self.request(CLAUDE)
         first = self.install(codex, record_pin=True)
         self.configure("atomic")
@@ -107,13 +107,13 @@ class Integration(GateTestCase):
         self.assertEqual(second.recovery, "atomic")
         lock = self.project / "skill-gate.lock.json"
         entries = json.loads(lock.read_text())["skills"]
-        self.assertEqual(set(entries), {"codex:clean", "clean"})
+        self.assertEqual(set(entries), {"codex:test", "claude-code:test"})
         _, listing = self.launch(["list", "--scope", "project", "--project", str(self.project)])
         self.assertEqual({row["host"] for row in json.loads(listing)["skills"]}, {"codex", "claude-code"})
         self.assertEqual(self.invoke(["audit", "--scope", "project", "--project", str(self.project)])[0], 0)
         manifest = self.project / ".skilleto/skills.json"
         pin = manifest.read_bytes()
-        self.assertEqual(json.loads(pin)["skills"]["clean"], codex.skill.pin())
+        self.assertEqual(json.loads(pin)["skills"]["test"], codex.skill.pin())
         history = self.home / "history.jsonl"
         events = history.read_text(encoding="utf-8")
         self.assertNotIn("sg1-", events)
@@ -127,7 +127,7 @@ class Integration(GateTestCase):
         self.assertEqual((saved / "notes.txt").read_bytes(), b"edited by user")
         self.assertFalse(codex.target.exists())
         self.assertTrue(claude.target.exists())
-        self.assertEqual(json.loads(lock.read_text())["skills"], {"clean": entries["clean"]})
+        self.assertEqual(json.loads(lock.read_text())["skills"], {"claude-code:test": entries["claude-code:test"]})
         with self.assertRaises(Refused):
             restarted.uninstall(first, approve=lambda _: True)
         with patch.object(self.guard, "invoke", self.launch):
@@ -169,7 +169,7 @@ class Integration(GateTestCase):
         self.assertTrue(self.guard.verify(receipt)["accept_review"])
 
     def test_bad_evidence_is_never_authority(self):
-        self.publish("clean")
+        self.publish("test")
         req = self.request()
         code, raw = self.invoke(["check", *self.guard._source(req.skill)])
         self.assertEqual(code, 0)
@@ -183,7 +183,7 @@ class Integration(GateTestCase):
         self.assertFalse(req.target.exists())
 
     def test_change_during_approval_and_failed_lock_commit(self):
-        self.publish("clean")
+        self.publish("test")
         req = self.request()
         receipt = self.install(req)
         def edit(_):
@@ -199,12 +199,12 @@ class Integration(GateTestCase):
         self.assertEqual(json.loads((self.home / "history.jsonl").read_text().splitlines()[-1])["event"], "failed")
 
     def test_lock_mismatch_after_restart_is_not_a_removal_permit(self):
-        self.publish("clean")
+        self.publish("test")
         req = self.request()
         receipt = self.install(req)
         path = self.project / "skill-gate.lock.json"
         lock = json.loads(path.read_text())
-        lock["skills"]["codex:clean"]["backup"] = str(self.home)
+        lock["skills"]["codex:test"]["backup"] = str(self.home)
         path.write_text(json.dumps(lock))
         with self.assertRaises(Refused):
             self.core.lookup(req)
@@ -214,7 +214,7 @@ class Integration(GateTestCase):
         self.assertEqual(self.commands, ["check", "install"])
 
     def test_upgrading_provider_and_scanner_preserves_original_evidence(self):
-        self.publish("clean")
+        self.publish("test")
         req = self.request()
         receipt = self.install(req)
         next_scanner = {"name": "skillspector", "version": "2.14.0", "commit": "f" * 40}
@@ -225,11 +225,11 @@ class Integration(GateTestCase):
             path = self.project / "skill-gate.lock.json"
             original = path.read_bytes()
             data = json.loads(original)
-            entry = data["skills"]["codex:clean"]
+            entry = data["skills"]["codex:test"]
             self.assertEqual(entry["install_id"], receipt.install_id)
             for change in ({"scanners": [next_scanner]}, {"install_id": "a" * 32},
                            {"verdict": "REVIEW", "accept_review": True}):
-                data["skills"]["codex:clean"] = {**entry, **change}
+                data["skills"]["codex:test"] = {**entry, **change}
                 path.write_text(json.dumps(data))
                 with self.assertRaises(Refused):
                     restarted.lookup(req)
@@ -237,7 +237,7 @@ class Integration(GateTestCase):
             self.assertTrue(restarted.uninstall(receipt, approve=lambda _: True).is_dir())
 
     def test_guard_ledger_failure_preserves_committed_outcome(self):
-        self.publish("clean")
+        self.publish("test")
         req = self.request()
         with patch("skill_gate.gate.append_ledger", side_effect=OSError("test failure")), self.assertLogs("skilleto_sdk"):
             receipt = self.install(req)
@@ -252,7 +252,7 @@ class Integration(GateTestCase):
             self.core.lookup(req)
 
     def test_empty_ledger_and_unrelated_peer_commit(self):
-        self.publish("clean")
+        self.publish("test")
         ledger = self.project / "skills-ledger.md"
         ledger.touch()
         def interleaved(argv):
@@ -268,7 +268,7 @@ class Integration(GateTestCase):
         self.assertEqual(ledger.read_text().count("| install |"), 2)
 
     def test_forget_requires_missing_target_both_histories_and_approval(self):
-        self.publish("clean")
+        self.publish("test")
         req = self.request()
         receipt = self.install(req, record_pin=True)
         with self.assertRaises(Refused):
@@ -301,7 +301,7 @@ class Integration(GateTestCase):
         self.assertFalse((self.home / "pending").exists())
 
     def test_legacy_receipts_can_be_removed_or_forgotten(self):
-        self.publish("clean")
+        self.publish("test")
         for host in (CODEX, CLAUDE):
             req = self.request(host)
             receipt = self.install(req)
@@ -309,10 +309,14 @@ class Integration(GateTestCase):
             lock = json.loads(path.read_bytes())
             lock["version"] = 1
             del lock["skills"][self.guard.lock(req)[1]]["install_id"]
+            if host == CLAUDE:
+                lock["skills"]["test"] = lock["skills"].pop("claude-code:test")
             path.write_text(json.dumps(lock), encoding="utf-8")
             for history in state.histories(req, self.home):
                 records = [json.loads(line) for line in history.read_bytes().splitlines()]
                 records[-1].update(installer_version="0.1.3+skilleto.1", gate_version="0.1.3+skilleto.1")
+                if host == CLAUDE:
+                    records[-1]["lock"]["key"] = "test"
                 history.write_bytes(b"".join(json.dumps(r).encode() + b"\n" for r in records))
             old = self.core.lookup(req)
             self.assertEqual(old, replace(receipt, installer_version="0.1.3+skilleto.1"))
@@ -323,8 +327,32 @@ class Integration(GateTestCase):
                 self.core.forget_missing(old, approve=lambda _: True)
             self.guard.verify_absent(req)
 
+    def test_preview_v2_legacy_claude_key_survives_peer_and_removal(self):
+        self.publish("test")
+        req = self.request(CLAUDE)
+        receipt = self.install(req)
+        path = req.project / "skill-gate.lock.json"
+        lock = json.loads(path.read_bytes())
+        lock["skills"]["test"] = lock["skills"].pop("claude-code:test")
+        path.write_text(json.dumps(lock), encoding="utf-8")
+        for history in state.histories(req, self.home):
+            event = json.loads(history.read_bytes())
+            event.update(installer_version="0.1.3+skilleto.2", gate_version="0.1.3+skilleto.2")
+            event["lock"]["key"] = "test"
+            history.write_bytes(json.dumps(event).encode() + b"\n")
+        old = self.core.lookup(req)
+        self.assertEqual(old.install_id, receipt.install_id)
+        self.assertEqual(json.loads(path.read_bytes()), lock)
+        peer = self.install(self.request(CODEX))
+        self.assertEqual(set(json.loads(path.read_bytes())["skills"]), {"claude-code:test", "codex:test"})
+        self.assertEqual(self.core.lookup(req), old)
+        self.core.uninstall(old, approve=lambda _: True)
+        self.assertEqual(self.core.lookup(self.request(CODEX)), peer)
+        self.core.uninstall(peer, approve=lambda _: True)
+        self.assertEqual(json.loads(path.read_bytes()), {"version": 2, "skills": {}})
+
     def test_trusted_cache_root_may_be_redirected(self):
-        self.publish("clean")
+        self.publish("test")
         alias = self.tmp / "alias"
         self.paths.cache.mkdir(parents=True, exist_ok=True)
         if os.name == "nt":
@@ -339,7 +367,7 @@ class Integration(GateTestCase):
             SkillGuard(self.invoke, Path("relative"))
 
     def test_live_writer_excludes_reconcile(self):
-        self.publish("clean")
+        self.publish("test")
         req = self.request()
         second = Core(self.home, providers=[self.guard])
         def reenter(argv):
@@ -355,7 +383,7 @@ class Integration(GateTestCase):
             self.assertEqual(len(path.read_bytes().splitlines()), 1)
 
     def test_interrupted_before_provider_commit(self):
-        self.publish("clean")
+        self.publish("test")
         req = self.request()
         def cancel(method, operation):
             with patch.object(self.guard, method, side_effect=KeyboardInterrupt), self.assertRaises(KeyboardInterrupt):
@@ -374,7 +402,7 @@ class Integration(GateTestCase):
         self.core.forget_missing(receipt, approve=lambda _: True)
 
     def test_verified_archive_with_original_lock_requires_separate_forget(self):
-        self.publish("clean")
+        self.publish("test")
         req = self.request()
         receipt = self.install(req)
         def interrupt(plan):
@@ -396,7 +424,7 @@ class Integration(GateTestCase):
         self.assertTrue(saved.exists())
 
     def test_pin_interruption_and_later_edits_preserve_original_hash(self):
-        self.publish("clean")
+        self.publish("test")
         req = self.request()
         with patch.object(state, "record_pin", side_effect=KeyboardInterrupt), self.assertRaises(KeyboardInterrupt):
             self.install(req, record_pin=True)
@@ -410,7 +438,7 @@ class Integration(GateTestCase):
         self.assertTrue((req.target / "owner.txt").exists())
 
     def test_pin_warning_and_history_without_trailing_newline(self):
-        self.publish("clean")
+        self.publish("test")
         req = self.request()
         for path in state.histories(req, self.home):
             path.parent.mkdir(exist_ok=True)
@@ -425,14 +453,14 @@ class Integration(GateTestCase):
             self.assertTrue(json.loads(last)["record_pin"])
 
     def test_approval_callback_cannot_replace_the_original_lock(self):
-        self.publish("clean")
+        self.publish("test")
         req = self.request()
         receipt = self.install(req)
         def alter(plan):
             plan.approved_lock["installed_at"] = "changed"
             path = req.project / "skill-gate.lock.json"
             lock = json.loads(path.read_bytes())
-            lock["skills"]["codex:clean"] = plan.approved_lock
+            lock["skills"]["codex:test"] = plan.approved_lock
             path.write_text(json.dumps(lock), encoding="utf-8")
             return True
         with self.assertRaisesRegex(Refused, "lock"):
@@ -440,7 +468,7 @@ class Integration(GateTestCase):
         self.assertTrue(req.target.exists())
 
     def test_reconcile_one_missing_history_without_replaying_provider(self):
-        self.publish("clean")
+        self.publish("test")
         req = self.request()
         append = state.append
         def project_only(request, home, item):

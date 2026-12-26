@@ -16,13 +16,13 @@ on the Skilleto side if you prefer to maintain only the CLI contract.
 
 ## An example to review
 
-A team wants the same pinned skill, `clean`, in one checkout. Both users
+A team wants the same pinned skill, `test`, in one checkout. Both users
 approve the same source, revision and content. Guard installs two copies.
 
 | Selected host | Directory | Key in `skill-gate.lock.json` |
 | --- | --- | --- |
-| `codex` | `.agents/skills/clean` | `codex:clean` |
-| `claude-code` | `.claude/skills/clean` | `clean` |
+| `codex` | `.agents/skills/test` | `codex:test` |
+| `claude-code` | `.claude/skills/test` | `claude-code:test` |
 
 Someone adds notes to the Codex copy. On removal, Guard checks the approved
 current hash and archives that directory, including the notes. Only the Codex
@@ -45,11 +45,14 @@ available for a fresh, reviewed install. The notes stay in the archive.
    Only the rename is atomic. If the target was already missing, a separate
    `--forget-missing` operation can close its verified record without deleting
    files. Ledger failures after commit produce explicit warnings.
-4. **Compatibility.** Omitting `--host` preserves the Claude workflow.
-   Use full flags, including `--scope` and `--project`. Old clients reject
-   **all entries** in a project with a v2 lock, including legacy ones.
-   Upgrade all writers before opting in. The last managed removal restores
-   v1. The change adds no Codex hooks and leaves the POSIX installer intact.
+4. **Compatibility.** Guard lock v1 is deprecated. Guard reads v1 and early
+   v2 bare Claude keys without rewriting the file. The next successful lock
+   write saves all entries as `<host>:<name>`, including the default Claude
+   workflow and user scope. The original owner and install method stay intact.
+   Ambiguous aliases stop migration. Empty locks stay at v2. Upgrade all
+   writers first because v1-only clients reject the entire v2 lock.
+   Use full flags, including `--scope` and `--project`. This change adds
+   no Codex hooks and leaves the POSIX installer intact.
 
 ## What stays in Skilleto
 

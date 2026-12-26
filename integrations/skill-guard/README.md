@@ -104,10 +104,15 @@ CLI, including its legacy Claude workflow, has no dependency on Skilleto.
 | --- | --- |
 | Check | The provider validates source, full SHA, directory, name, quarantine hash, proof, verdict, findings and pinned scanner. Guard always rechecks before writing. |
 | Install | Explicit `--host`, `--expected-verdict` and `--expected-findings` require a fresh project copy, a complete scan and no overrides. The SDK supplies a matching `--install-id`. |
-| Project lock | Codex uses `codex:<name>` for `.agents/skills/<name>`. Claude Code keeps `<name>` for `.claude/skills/<name>`. An identical managed peer may coexist. Older clients reject the entire v2 lock. `.skill-gate.write.lock` coordinates writers across caches. |
+| Project lock | For a skill named `test`, v2 uses `codex:test` and `claude-code:test`. An identical managed peer may coexist. `.skill-gate.write.lock` coordinates writers across caches. |
 | Uninstall | The caller supplies the approved current tree, lock entry digest, archive ID and recovery mode. Guard compares them under its lock, preserves edits and removes only the selected entry. Legacy removal cannot delete managed entries. |
 | Recovery | Use [SDK recovery](../../sdk/README.md#guard-operation-recovery) for interrupted commits, partial histories or a verified missing directory. Report committed ledger and pin warnings. |
 | Windows | The prototype uses a platform file lock, verifies virtual environment metadata and captures scanner JSON stdout on Windows. The existing hook adapter remains Claude-specific. |
+
+**Guard lock v1 is deprecated.** Guard reads v1 and early v2 bare Claude
+keys. Only a successful lock write persists migration. Ambiguous aliases
+block the operation. Empty locks stay at v2. Upgrade all writers before
+migration because v1-only clients refuse the whole v2 lock.
 
 Both recovery modes move the current tree to a unique project archive.
 `backup` first verifies an independent temporary copy. `atomic` uses a

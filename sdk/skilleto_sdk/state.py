@@ -181,11 +181,21 @@ def active(request, home):
     return receipt_from_record(request, item)
 
 
+def matches_event(item, receipt, provider, action, tx):
+    """Compare original records without rewriting append-only preview histories."""
+    expected = event(receipt, provider, action, tx)
+    del expected["ts"]
+    request = receipt.request
+    if (provider.id == "skill_guard" and request.host.id == "claude-code"
+            and receipt.installer_version in ("0.1.3+skilleto.1", "0.1.3+skilleto.2")
+            and item.get("lock") == {"file": "skill-gate.lock.json", "key": request.skill.name}):
+        expected["lock"]["key"] = request.skill.name
+    return all(item.get(k) == v for k, v in expected.items())
+
+
 def require_active(receipt: Receipt, provider, home, *, replay=None):
     """Do not infer ownership from a lock, or from the current provider preference."""
-    expected = event(receipt, provider, "install", receipt.install_id)
-    del expected["ts"]
     item, missing = _record(receipt.request, home, replay=replay)
-    if item is None or any(item.get(k) != v for k, v in expected.items()):
+    if item is None or not matches_event(item, receipt, provider, "install", receipt.install_id):
         raise Refused("install record mismatch")
     return missing

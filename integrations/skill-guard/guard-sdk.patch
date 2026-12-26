@@ -1,8 +1,8 @@
 diff --git a/README.md b/README.md
-index 6d751c2..761e2ee 100644
+index 6d751c2..bb98329 100644
 --- a/README.md
 +++ b/README.md
-@@ -198,7 +198,10 @@ into a new throwaway project, `/tmp/skill-try-<random>/`, with its own lock, led
+@@ -198,7 +198,15 @@ into a new throwaway project, `/tmp/skill-try-<random>/`, with its own lock, led
  
  **Claude Code** is the only host with enforcement (hooks and permission rules, `skill-gate enable claude-code`). The skill text is
  meant for Codex CLI, Gemini CLI and OpenCode too, but there is no enforcement for them yet. `check`, `list` and `audit` work from
@@ -11,14 +11,19 @@ index 6d751c2..761e2ee 100644
 +[project host interface](docs/project-hosts.md) adds explicit Codex (`.agents/skills`)
 +and Claude Code targets with separate records and archival removal. Read the
 +lock compatibility notes before using it in a shared checkout.
++
++**Lock v1 is deprecated.** Reading v1 leaves the file untouched. The next
++successful lock write uses v2 keys such as `claude-code:test` and `codex:test`.
++Upgrade all writers first because older releases cannot read v2.
++
  Their documentation (read 2026-12-14) describes no working hook-level "ask". Details: [host capability
  notes](docs/G2-host-capabilities.md).
  
 diff --git a/README.sk.md b/README.sk.md
-index dca0a76..8fa1793 100644
+index dca0a76..58fb76a 100644
 --- a/README.sk.md
 +++ b/README.sk.md
-@@ -199,8 +199,11 @@ vypíše `cd <dir>`, `claude` a `rm -rf <dir>`. Nie je to sandbox: skúška bež
+@@ -199,8 +199,16 @@ vypíše `cd <dir>`, `claude` a `rm -rf <dir>`. Nie je to sandbox: skúška bež
  
  **Claude Code** je jediný hostiteľ s vynucovaním (hooky a pravidlá oprávnení, `skill-gate enable claude-code`). Text skillu je
  určený aj pre Codex CLI, Gemini CLI a OpenCode, ale vynucovanie pre ne zatiaľ nie je. `check`, `list` a `audit` fungujú z
@@ -28,6 +33,11 @@ index dca0a76..8fa1793 100644
 +[rozhranie pre projekty](docs/project-hosts.md) pridáva explicitné ciele pre Codex (`.agents/skills`)
 +a Claude Code, samostatné záznamy a archiváciu pri odinštalovaní. Pred použitím v zdieľanom projekte
 +si prečítajte poznámky ku kompatibilite súboru so záznamami inštalácií.
++
++**Formát v1 súboru `skill-gate.lock.json` je zastaraný.** Čítanie súbor nemení.
++Pri najbližšom úspešnom zápise použije Guard formát v2 s kľúčmi `claude-code:test`
++a `codex:test`. Najprv aktualizujte všetkých klientov, staršie vydania v2 neprečítajú.
++
 +Dokumentácia ostatných hostiteľov (čítaná 2026-12-14) nepopisuje fungujúce „ask“ na úrovni hooku. Podrobnosti: [poznámky o schopnostiach
  hostiteľov](docs/G2-host-capabilities.md).
  
@@ -47,10 +57,10 @@ index d1ef5e6..8d4062f 100755
              if entry.name == "__pycache__" or entry.name.startswith(".") or path == "runtime-backups":
 diff --git a/docs/project-hosts.md b/docs/project-hosts.md
 new file mode 100644
-index 0000000..7399b58
+index 0000000..437bdae
 --- /dev/null
 +++ b/docs/project-hosts.md
-@@ -0,0 +1,91 @@
+@@ -0,0 +1,97 @@
 +# Project installs for Codex and Claude Code
 +
 +A host can ask Guard to install the same reviewed skill for two agents in one
@@ -60,8 +70,10 @@ index 0000000..7399b58
 +
 +| `--host` | Directory | Key in `skill-gate.lock.json` |
 +| --- | --- | --- |
-+| `codex` | `.agents/skills/<name>` | `codex:<name>` |
-+| `claude-code` | `.claude/skills/<name>` | `<name>` |
++| `codex` | `.agents/skills/test` | `codex:test` |
++| `claude-code` | `.claude/skills/test` | `claude-code:test` |
++
++This example uses a skill named `test`. Every key follows `<host>:<name>`.
 +
 +Omitting `--host` keeps the existing Claude workflow. Use full flag names,
 +including `--scope` and `--project`. Uninstall rejects abbreviated options.
@@ -99,11 +111,15 @@ index 0000000..7399b58
 +
 +- `--install-id` can bind a host's 32-character lowercase hexadecimal
 +  operation ID to the lock entry. The CLI generates an ID when omitted.
-+- A managed installation upgrades the project lock to version 2. Earlier
-+  Guard releases refuse the **entire** v2 lock, including legacy entries.
-+  Upgrade all writers before using this feature. Removing the last managed
-+  entry restores v1. A v1 preview entry without an ID needs the matching old
-+  receipt to be recognized by the SDK.
++- **Lock v1 is deprecated.** Guard reads v1 and early v2 records with
++  unprefixed Claude keys. Reading leaves the file untouched. The next
++  successful lock write saves all keys in v2, including user installs,
++  adoption and the default Claude workflow. Empty locks stay at v2.
++  Upgrade all writers first. Older releases refuse the entire v2 lock.
++- Migration preserves entry data and the original installation method.
++  An unprefixed `test` becomes `claude-code:test`. Its presence alongside
++  `claude-code:test` is ambiguous and stops the operation. A matching
++  historical receipt is still required for SDK removal.
 +- `.skill-gate.write.lock` coordinates project writers across caches. Leave
 +  this local file in place, even when idle. Ignore it in version control.
 +  A competing writer must wait for the active operation to finish and review
@@ -165,7 +181,7 @@ index 5b27ee0..53da1b8 100644
      r"\.local/+share/+skill-gate(?![\w-])",
      r"\.cache/+skill-gate(?![\w-])",
 diff --git a/skill_gate/cli.py b/skill_gate/cli.py
-index 794951f..0985cb9 100644
+index 794951f..f69d6e5 100644
 --- a/skill_gate/cli.py
 +++ b/skill_gate/cli.py
 @@ -33,7 +33,7 @@ from .gate import try_skill as gate_try
@@ -177,7 +193,18 @@ index 794951f..0985cb9 100644
  
  POLICY_FILE = Path(__file__).resolve().parent.parent / "policy" / "default.json"
  LAUNCHER_PATH = Path(__file__).resolve().parent.parent / "bin" / "skill-gate"
-@@ -83,6 +83,10 @@ def _build_parser() -> argparse.ArgumentParser:
+@@ -74,7 +74,9 @@ def default_runtime() -> Runtime:
+ 
+ def _build_parser() -> argparse.ArgumentParser:
+     parser = argparse.ArgumentParser(prog="skill-gate",
+-                                     description="Deterministic gate for installing agent skills.")
++                                     description="Deterministic gate for installing agent skills.",
++                                     epilog="Guard writes lock v2. Reading deprecated lock v1 is supported. "
++                                            "The next successful lock write upgrades it to v2.")
+     sub = parser.add_subparsers(dest="command", required=True, metavar="command")
+ 
+     p = sub.add_parser("check", help="check a skill source without installing it")
+@@ -83,6 +85,10 @@ def _build_parser() -> argparse.ArgumentParser:
      p.add_argument("--path", default=None)
  
      p = sub.add_parser("install", help="install a checked skill into a skill folder", allow_abbrev=False)
@@ -188,7 +215,7 @@ index 794951f..0985cb9 100644
      p.add_argument("source")
      p.add_argument("--skill", required=True)
      p.add_argument("--path", default=None)
-@@ -100,7 +104,13 @@ def _build_parser() -> argparse.ArgumentParser:
+@@ -100,7 +106,13 @@ def _build_parser() -> argparse.ArgumentParser:
      p.add_argument("--accept-review", action="store_true")
      p.add_argument("--override", default=None)
  
@@ -203,7 +230,7 @@ index 794951f..0985cb9 100644
      p.add_argument("name")
      p.add_argument("--scope", required=True, choices=("project", "user"))
      p.add_argument("--project", default=".")
-@@ -244,8 +254,12 @@ def _cmd_check(args, rt, stdout, stderr) -> int:
+@@ -244,8 +256,12 @@ def _cmd_check(args, rt, stdout, stderr) -> int:
  
  def _cmd_install(args, rt, stdout, stderr) -> int:
      entry = gate_install(args.source, args.skill, args.scope, args.token, rt, args.project,
@@ -217,7 +244,7 @@ index 794951f..0985cb9 100644
      if "override" in entry:
          print(f"installed {entry['name']} ({entry['verdict']}, owner override) into {entry['path']}", file=stderr)
      else:
-@@ -280,8 +294,15 @@ def _cmd_adopt(args, rt, stdout, stderr) -> int:
+@@ -280,8 +296,15 @@ def _cmd_adopt(args, rt, stdout, stderr) -> int:
  
  
  def _cmd_uninstall(args, rt, stdout, stderr) -> int:
@@ -235,7 +262,7 @@ index 794951f..0985cb9 100644
      if result.get("moved_to"):  # G4f F1: an adopted folder is kept in the backups folder
          print(f"the folder was moved to {result['moved_to']} (not deleted)", file=stderr)
 diff --git a/skill_gate/gate.py b/skill_gate/gate.py
-index 3cebb1c..7ae21a1 100644
+index 3cebb1c..a8536e7 100644
 --- a/skill_gate/gate.py
 +++ b/skill_gate/gate.py
 @@ -8,17 +8,20 @@ from __future__ import annotations
@@ -425,15 +452,18 @@ index 3cebb1c..7ae21a1 100644
      """Refuse when the new skill's names clash with another skill's names in either scope (G4e E3).
  
      "Other skills" are the lock entries and every folder in the skill roots of both scopes, except the
-@@ -261,6 +317,8 @@ def _name_collision(rt: Runtime, scope: str, name: str, skill_name: str | None,
+@@ -261,8 +317,10 @@ def _name_collision(rt: Runtime, scope: str, name: str, skill_name: str | None,
              path = entry.get("path")
              if isinstance(path, str) and path == target_str:
                  continue
 +            if sibling and scope_i == "project" and path == str(sibling):
 +                continue
              entry_skill_name = entry.get("skill_name")
-             names = {_same_name_key(key)}
+-            names = {_same_name_key(key)}
++            names = {_same_name_key(key.split(":", 1)[1])}
              label = repr(key)
+             if isinstance(path, str):
+                 names.add(_same_name_key(Path(path).name))
 @@ -275,7 +333,7 @@ def _name_collision(rt: Runtime, scope: str, name: str, skill_name: str | None,
              if not root.is_dir():
                  continue
@@ -587,7 +617,7 @@ index 3cebb1c..7ae21a1 100644
          raise
      if tree_hash(target) != result.tree_hash:
          rollback()
-@@ -475,10 +613,19 @@ def _install_checked(result: CheckResult, scope: str, rt: Runtime, project, acce
+@@ -475,10 +613,17 @@ def _install_checked(result: CheckResult, scope: str, rt: Runtime, project, acce
      if reason is not None:
          entry["override"] = {"reason": reason, "user": rt.user, "at": installed_at,
                               "rules": sorted({f.rule for f in result.verdict.blocking})}
@@ -595,8 +625,6 @@ index 3cebb1c..7ae21a1 100644
 +    if host:
 +        entry["host"] = host
 +        entry["install_id"] = install_id or uuid4().hex
-+        # Older CLIs must reject the entire lock before touching a managed Claude copy.
-+        lock["version"] = 2
 +    lock["skills"][key] = entry
      try:
 +        if host and load_lock(lock_path) != previous:
@@ -608,7 +636,7 @@ index 3cebb1c..7ae21a1 100644
          rollback()  # never a skill without its lock entry
          if not isinstance(error, OSError):
              raise
-@@ -487,6 +634,8 @@ def _install_checked(result: CheckResult, scope: str, rt: Runtime, project, acce
+@@ -487,6 +632,8 @@ def _install_checked(result: CheckResult, scope: str, rt: Runtime, project, acce
          note = f"override: {reason}"
      else:
          note = "accept-review" if accept_review else ""
@@ -617,7 +645,16 @@ index 3cebb1c..7ae21a1 100644
      append_ledger(ledger_path, installed_at, "install", name, result.source, result.sha,
                    result.verdict.verdict, rt.user, note=note)
      return entry
-@@ -624,8 +773,11 @@ def adopt(path_text: str, rt: Runtime, project, token: str | None = None, accept
+@@ -565,7 +712,7 @@ def adopt(path_text: str, rt: Runtime, project, token: str | None = None, accept
+     if target.is_symlink() or not target.is_dir():
+         raise GateError(f"{target} is not a folder")
+     lock = load_lock(lock_path)
+-    if name in lock["skills"]:
++    if host_key("claude-code", name) in lock["skills"]:
+         raise GateError(f"{name!r} is already in the {scope} lock; refusing to adopt it again")
+ 
+     digest = tree_hash(target)
+@@ -624,8 +771,11 @@ def adopt(path_text: str, rt: Runtime, project, token: str | None = None, accept
      if reason is not None:
          entry["override"] = {"reason": reason, "user": rt.user, "at": installed_at,
                               "rules": sorted({f.rule for f in verdict.blocking})}
@@ -626,12 +663,12 @@ index 3cebb1c..7ae21a1 100644
 +    with _project_writer(scope, project_path):
 +        if load_lock(lock_path) != lock:
 +            raise GateError("project lock changed before adoption")
-+        lock["skills"][name] = entry
++        lock["skills"][host_key("claude-code", name)] = entry
 +        save_lock(lock_path, lock)
      if reason is not None:
          note = f"override: {reason}"
      else:
-@@ -634,15 +786,88 @@ def adopt(path_text: str, rt: Runtime, project, token: str | None = None, accept
+@@ -634,15 +784,87 @@ def adopt(path_text: str, rt: Runtime, project, token: str | None = None, accept
      return entry
  
  
@@ -652,10 +689,9 @@ index 3cebb1c..7ae21a1 100644
 +
 +    def commit_removal():
 +        remaining = {k: v for k, v in lock["skills"].items() if k != key}
-+        version = 2 if any("host" in item for item in remaining.values()) else 1
 +        if load_lock(lock_path) != lock:
 +            raise GateError("project lock changed before removal")
-+        save_lock(lock_path, {"version": version, "skills": remaining})
++        save_lock(lock_path, {**lock, "skills": remaining})
 +
 +    result = {"name": name, "scope": "project", "host": host, "restored_backup": False}
 +    if forget_missing:
@@ -723,7 +759,7 @@ index 3cebb1c..7ae21a1 100644
      if entry is None:
          raise GateError(f"{name!r} is not in the {scope} lock; refusing to remove anything")
      if entry.get("path") != str(expected):
-@@ -650,6 +875,11 @@ def uninstall(name: str, scope: str, rt: Runtime, project) -> dict:
+@@ -650,6 +872,11 @@ def uninstall(name: str, scope: str, rt: Runtime, project) -> dict:
      if not all(isinstance(entry.get(field), str) for field in ("source", "sha", "verdict")):
          raise GateError(f"the lock entry of {name!r} is incomplete; refusing to remove anything")
      _check_ledger_user(rt)
@@ -735,8 +771,36 @@ index 3cebb1c..7ae21a1 100644
      if entry["source"].startswith("local:"):
          return _uninstall_adopted(name, scope, entry, expected, lock, lock_path, ledger_path, rt)
  
+@@ -663,7 +890,7 @@ def uninstall(name: str, scope: str, rt: Runtime, project) -> dict:
+             shutil.move(str(backup_path), str(expected))
+             restored = True
+ 
+-    del lock["skills"][name]
++    del lock["skills"][host_key("claude-code", name)]
+     save_lock(lock_path, lock)
+     append_ledger(ledger_path, rt.now().strftime("%Y-%m-%dT%H:%M:%SZ"), "uninstall", name,
+                   entry["source"], entry["sha"], entry["verdict"], rt.user,
+@@ -703,7 +930,7 @@ def _uninstall_adopted(name: str, scope: str, entry: dict, folder: Path, lock: d
+     else:
+         note = "folder was already missing"
+ 
+-    del lock["skills"][name]
++    del lock["skills"][host_key("claude-code", name)]
+     save_lock(lock_path, lock)
+     append_ledger(ledger_path, rt.now().strftime("%Y-%m-%dT%H:%M:%SZ"), "uninstall", name,
+                   entry["source"], entry["sha"], entry["verdict"], rt.user, note=note)
+@@ -740,7 +967,8 @@ def audit_report(scopes, rt: Runtime, project) -> dict:
+                     host_managed.append({"scope": scope, "name": child.name, "path": str(child), "entries": entries})
+                 elif (child.is_dir() or child.is_symlink()) and str(child) not in tracked:
+                     problems.append({"kind": "untracked", "scope": scope, "name": child.name, "path": str(child)})
+-        for name, entry in lock["skills"].items():
++        for key, entry in lock["skills"].items():
++            name = key.split(":", 1)[1]
+             if not isinstance(entry.get("path"), str) or not isinstance(entry.get("tree_hash"), str):
+                 raise LockError(f"lock entry {name!r} has no path or tree_hash")
+             path = Path(entry["path"])
 diff --git a/skill_gate/radar.py b/skill_gate/radar.py
-index 52d7dbc..637415e 100644
+index 52d7dbc..fd8cad5 100644
 --- a/skill_gate/radar.py
 +++ b/skill_gate/radar.py
 @@ -371,7 +371,7 @@ def installed_names(rt, project) -> set[str]:
@@ -744,7 +808,7 @@ index 52d7dbc..637415e 100644
          lock = load_lock(rt.paths.lock_file(scope, project_path))
          for key, entry in lock["skills"].items():
 -            names.add(key.lower())
-+            names.add((entry["name"] if "host" in entry else key).lower())
++            names.add(key.split(":", 1)[1].lower())
              skill_name = entry.get("skill_name")
              if isinstance(skill_name, str) and skill_name:
                  names.add(skill_name.lower())
@@ -756,7 +820,7 @@ index 52d7dbc..637415e 100644
 -                entry = lock["skills"][name]
 +            for key in sorted(lock["skills"]):
 +                entry = lock["skills"][key]
-+                name = entry["name"] if "host" in entry else key
++                name = key.split(":", 1)[1]
                  source = entry.get("source")
                  if not isinstance(source, str) or source.lower() != expected_source:
                      continue
@@ -831,7 +895,7 @@ index 85f2cd1..82e8b30 100644
              return identity
 diff --git a/skill_gate/skilleto_plugin.py b/skill_gate/skilleto_plugin.py
 new file mode 100644
-index 0000000..3393c12
+index 0000000..2c87331
 --- /dev/null
 +++ b/skill_gate/skilleto_plugin.py
 @@ -0,0 +1,208 @@
@@ -845,7 +909,7 @@ index 0000000..3393c12
 +
 +from .gate import SDK_SCANNER as SCANNER, findings_digest, lock_digest, make_token
 +from .model import CATEGORIES, SEVERITIES, GateError
-+from .state import HOSTS, host_key, validate_lock
++from .state import HOSTS, LOCK_VERSION, host_key, validate_lock
 +
 +CODES = {"PASS": 0, "REVIEW": 10, "BLOCK": 20}
 +
@@ -855,7 +919,7 @@ index 0000000..3393c12
 +
 +    id = "skill_guard"
 +    installer = "skill-gate"
-+    version = "0.1.3+skilleto.2"
++    version = "0.1.3+skilleto.3"
 +    api_version = 1
 +    project_protocol = 2
 +    recoveries = ("backup", "atomic")
@@ -877,7 +941,7 @@ index 0000000..3393c12
 +        filename, _ = self.lock(request)
 +        path = safe(request.project / filename)
 +        safe(request.project / "skills-ledger.md")
-+        lock = read_object(path, {"version": 1, "skills": {}})
++        lock = read_object(path, {"version": LOCK_VERSION, "skills": {}})
 +        try:
 +            return validate_lock(lock, path)["skills"]
 +        except GateError as exc:
@@ -1044,7 +1108,7 @@ index 0000000..3393c12
 +        self.verify_absent(request)
 +        return self._ledger_status(request, ledger, action, entry["verdict"], operation, warnings)
 diff --git a/skill_gate/state.py b/skill_gate/state.py
-index fede32e..35224e3 100644
+index fede32e..d599630 100644
 --- a/skill_gate/state.py
 +++ b/skill_gate/state.py
 @@ -2,11 +2,11 @@
@@ -1060,7 +1124,7 @@ index fede32e..35224e3 100644
  import sys
  import tempfile
  import threading
-@@ -18,7 +18,23 @@ from typing import Mapping
+@@ -18,7 +18,24 @@ from typing import Mapping
  
  from .model import GateError, LockError, validate_skill_name
  
@@ -1071,20 +1135,21 @@ index fede32e..35224e3 100644
 +
  _SCOPES = ("project", "user")
 +HOSTS = {"codex": ".agents", "claude-code": ".claude"}
++LOCK_VERSION = 2  # v1 is deprecated and accepted on input only.
 +
 +
 +def host_key(host, name):
-+    """Keep the original Claude key. Colon cannot occur in a valid skill name."""
++    """Canonical v2 key. Colon cannot occur in a valid skill name."""
 +    validate_skill_name(name)
 +    if host not in HOSTS:
 +        raise GateError("unknown host")
-+    return name if host == "claude-code" else f"{host}:{name}"
++    return f"{host}:{name}"
 +
 +
  _SHA = re.compile(r"[0-9a-f]{40}")
  
  
-@@ -31,7 +47,7 @@ class Paths:
+@@ -31,7 +48,7 @@ class Paths:
  
      @classmethod
      def from_env(cls, env: Mapping[str, str]) -> "Paths":
@@ -1093,7 +1158,7 @@ index fede32e..35224e3 100644
          if not home:
              raise GateError("HOME is not set")
          home_path = Path(home)
-@@ -58,11 +74,13 @@ class Paths:
+@@ -58,11 +75,13 @@ class Paths:
              raise GateError(f"invalid scope: {scope!r} (expected 'project' or 'user')")
          return scope
  
@@ -1109,7 +1174,7 @@ index fede32e..35224e3 100644
  
      def skill_roots(self, scope: str, project: Path) -> list[Path]:
          self._check_scope(scope)
-@@ -98,7 +116,7 @@ def holds_lock(cache: Path) -> bool:
+@@ -98,7 +117,7 @@ def holds_lock(cache: Path) -> bool:
  
  
  @contextmanager
@@ -1118,7 +1183,7 @@ index fede32e..35224e3 100644
      """One check, install, adopt, try or uninstall at a time per cache folder (flock on `<cache>/gate.lock`).
  
      Two runs share the quarantine, scan and lock files: a second `check` could empty the folder the first one was reading,
-@@ -109,14 +127,20 @@ def exclusive(cache: Path, wait: float = LOCK_WAIT):
+@@ -109,14 +128,20 @@ def exclusive(cache: Path, wait: float = LOCK_WAIT):
      if not _IN_PROCESS.acquire(timeout=wait):
          raise GateError("another skill-gate run is still working; try again later")
      try:
@@ -1141,7 +1206,7 @@ index fede32e..35224e3 100644
              except OSError as error:
                  raise GateError(f"cannot open {path}: {error}") from None
  
-@@ -124,7 +148,16 @@ def exclusive(cache: Path, wait: float = LOCK_WAIT):
+@@ -124,7 +149,16 @@ def exclusive(cache: Path, wait: float = LOCK_WAIT):
          try:
              while True:
                  try:
@@ -1159,39 +1224,73 @@ index fede32e..35224e3 100644
                      if _same_file(fd, path):
                          break
                      new = open_lock()  # the file was replaced while we waited: our lock would exclude nobody
-@@ -161,12 +194,30 @@ def load_lock(path: Path) -> dict:
-         lock = json.loads(text)
+@@ -150,28 +184,61 @@ def exclusive(cache: Path, wait: float = LOCK_WAIT):
+         _IN_PROCESS.release()
+ 
+ 
++def _unique_fields(pairs):
++    fields = dict(pairs)
++    if len(fields) != len(pairs):
++        raise LockError("duplicate JSON field in skill-gate lock")
++    return fields
++
++
+ def load_lock(path: Path) -> dict:
+     try:
+         text = Path(path).read_text(encoding="utf-8")
+     except FileNotFoundError:
+-        return {"version": 1, "skills": {}}
++        return {"version": LOCK_VERSION, "skills": {}}
+     except OSError as exc:
+         raise LockError(f"cannot read lock file {path}: {exc}") from exc
+     try:
+-        lock = json.loads(text)
++        lock = json.loads(text, object_pairs_hook=_unique_fields)
      except json.JSONDecodeError as exc:
          raise LockError(f"invalid JSON in lock file {path}: {exc}") from exc
 +    return validate_lock(lock, path)
 +
 +
 +def validate_lock(lock: dict, path: Path) -> dict:
++    """Normalize deprecated v1 and early v2 keys in memory. Never change entry ownership."""
      if (not isinstance(lock, dict)
              or set(lock) != {"version", "skills"}
 -            or lock["version"] is True or not isinstance(lock["version"], int) or lock["version"] != 1
-+            or type(lock["version"]) is not int or lock["version"] not in (1, 2)
++            or type(lock["version"]) is not int or lock["version"] not in (1, LOCK_VERSION)
              or not isinstance(lock["skills"], dict)
              or any(not isinstance(value, dict) for value in lock["skills"].values())):
          raise LockError(f"unexpected lock file shape in {path}")
-+    managed = False
+-    return lock
++    entries = {}
 +    for key, entry in lock["skills"].items():
-+        if "host" not in entry and "install_id" not in entry:
-+            continue
-+        managed = True
-+        host, name = entry.get("host"), entry.get("name")
-+        if (not isinstance(host, str) or host not in HOSTS or not isinstance(name, str)
-+                or key != host_key(host, name) or entry.get("scope") != "project"):
++        # A legacy CLI entry is always Claude. Adding a prefix never grants SDK ownership.
++        host = entry.get("host", "claude-code")
++        name = entry.get("name", key.partition(":")[2] if ":" in key else key)
++        try:
++            canonical = host_key(host, name)
++        except (GateError, TypeError) as exc:
++            raise LockError(f"invalid lock key {key!r} in {path}") from exc
++        if key != canonical and not (host == "claude-code" and key == name):
++            raise LockError(f"lock key {key!r} disagrees with its entry in {path}")
++        if canonical in entries:
++            raise LockError(f"ambiguous lock keys for {canonical} in {path}")
++        if "host" in entry and ("name" not in entry or entry.get("scope") != "project"):
 +            raise LockError(f"invalid managed entry in {path}")
-+        if "install_id" in entry and (lock["version"] != 2 or not isinstance(entry["install_id"], str)
++        if "install_id" in entry and ("host" not in entry or lock["version"] != LOCK_VERSION
++                                      or not isinstance(entry["install_id"], str)
 +                                      or not re.fullmatch("[0-9a-f]{32}", entry["install_id"])):
 +            raise LockError(f"invalid install ID in {path}")
-+    if lock["version"] == 2 and not managed:
-+        raise LockError(f"version 2 requires a managed entry in {path}")
-     return lock
++        entries[canonical] = entry
++    return {"version": LOCK_VERSION, "skills": entries}
  
  
-@@ -197,12 +248,15 @@ def append_ledger(path: Path, when: str, action: str, name: str, source: str,
+ def save_lock(path: Path, lock: dict) -> None:
+     path = Path(path)
++    lock = validate_lock(lock, path)
+     path.parent.mkdir(parents=True, exist_ok=True)
+     tmp_name = None
+     try:
+@@ -197,12 +264,15 @@ def append_ledger(path: Path, when: str, action: str, name: str, source: str,
      line = f"- {when} | {action} | {name} | {source}@{sha} | {verdict} | by {user}"
      if note:
          line += f" | {note}"
@@ -1213,6 +1312,21 @@ index fede32e..35224e3 100644
  
  
  def make_backup(path: Path, backups: Path, name: str, stamp: str) -> Path:
+diff --git a/tests/fixtures/skills/test/SKILL.fixture.md b/tests/fixtures/skills/test/SKILL.fixture.md
+new file mode 100644
+index 0000000..d29af8a
+--- /dev/null
++++ b/tests/fixtures/skills/test/SKILL.fixture.md
+@@ -0,0 +1,9 @@
++---
++name: test
++description: Use this example to count the rows of a Markdown table in the current document.
++---
++
++# Count table rows
++
++Read the selected table. Count the body rows, excluding the header and separator.
++Report the total without editing the document.
 diff --git a/tests/helpers.py b/tests/helpers.py
 index 1d5df90..f5a2aa4 100644
 --- a/tests/helpers.py
@@ -1286,7 +1400,7 @@ index 0f90dc9..99da7f2 100644
  
  
 diff --git a/tests/test_gate.py b/tests/test_gate.py
-index eeabcb2..06a6390 100644
+index eeabcb2..7d3f686 100644
 --- a/tests/test_gate.py
 +++ b/tests/test_gate.py
 @@ -178,11 +178,11 @@ class CheckTest(GateTestCase):
@@ -1303,6 +1417,24 @@ index eeabcb2..06a6390 100644
                  else:
                      (source / "blob.bin").write_bytes(b"\x7fELF\x00\x00")
                  self.archives[SHA] = repo_tarball({"skills/clean": source})
+@@ -209,7 +209,7 @@ class InstallTest(GateTestCase):
+         record = install("owner/repo", "clean", "project", result.token, self.runtime(), self.project)
+         target = self.project / ".claude/skills/clean"
+         self.assertEqual(tree_hash(target), result.tree_hash)
+-        entry = load_lock(self.project / "skill-gate.lock.json")["skills"]["clean"]
++        entry = load_lock(self.project / "skill-gate.lock.json")["skills"]["claude-code:clean"]
+         self.assertEqual(entry, record)
+         expected = {"name": "clean", "skill_name": "clean", "source": "github.com/owner/repo", "sha": SHA, "skill_path": "skills/clean",
+                     "tree_hash": result.tree_hash,
+@@ -224,7 +224,7 @@ class InstallTest(GateTestCase):
+         result = self.checked("clean")
+         install("owner/repo", "clean", "user", result.token, self.runtime(), self.project)
+         self.assertTrue((self.paths.home / ".claude/skills/clean/SKILL.md").is_file())
+-        self.assertIn("clean", load_lock(self.paths.data / "skill-gate.lock.json")["skills"])
++        self.assertIn("claude-code:clean", load_lock(self.paths.data / "skill-gate.lock.json")["skills"])
+ 
+     def test_wrong_token_refused(self):
+         self.checked("clean")
 @@ -276,7 +276,7 @@ class InstallTest(GateTestCase):
          result = self.checked("clean")
          skills = self.project / ".claude/skills"
@@ -1312,6 +1444,42 @@ index eeabcb2..06a6390 100644
          with self.assertRaises(GateError):
              install("owner/repo", "clean", "project", result.token, self.runtime(), self.project)
  
+@@ -307,7 +307,7 @@ class RepoPathGateTest(GateTestCase):
+                         path="plugins/x/skills/clean")
+         self.assertEqual(entry["skill_path"], "plugins/x/skills/clean")
+         lock = load_lock(self.project / "skill-gate.lock.json")
+-        self.assertEqual(lock["skills"]["clean"]["skill_path"], "plugins/x/skills/clean")
++        self.assertEqual(lock["skills"]["claude-code:clean"]["skill_path"], "plugins/x/skills/clean")
+         self.assertTrue((self.project / ".claude/skills/clean/extra.md").exists())
+ 
+     def test_install_token_of_one_path_does_not_install_the_other(self):
+@@ -361,7 +361,7 @@ class OverrideInstallTest(GateTestCase):
+         self.assertEqual(entry["verdict"], "BLOCK")
+         self.assertEqual(entry["override"], {"reason": self.REASON, "user": "owner", "at": "2026-12-12T10:00:00Z",
+                                              "rules": ["skillspector.AS1", "skillspector.E2"]})
+-        self.assertEqual(load_lock(self.project / "skill-gate.lock.json")["skills"]["clean"], entry)
++        self.assertEqual(load_lock(self.project / "skill-gate.lock.json")["skills"]["claude-code:clean"], entry)
+         ledger = (self.project / "skills-ledger.md").read_text(encoding="utf-8")
+         self.assertIn(f"| install | clean | github.com/owner/repo@{SHA} | BLOCK | by owner | override: {self.REASON}\n",
+                       ledger)
+@@ -538,7 +538,7 @@ class UninstallAuditTest(GateTestCase):
+         victim.mkdir()
+         lock_file = self.project / "skill-gate.lock.json"
+         lock = json.loads(lock_file.read_text())
+-        lock["skills"]["clean"]["path"] = str(victim)
++        lock["skills"]["claude-code:clean"]["path"] = str(victim)
+         lock_file.write_text(json.dumps(lock))
+         with self.assertRaises(GateError):
+             uninstall("clean", "project", self.runtime(), self.project)
+@@ -551,7 +551,7 @@ class UninstallAuditTest(GateTestCase):
+         elsewhere.mkdir()
+         lock_file = self.project / "skill-gate.lock.json"
+         lock = json.loads(lock_file.read_text())
+-        lock["skills"]["clean"]["backup"] = str(elsewhere)
++        lock["skills"]["claude-code:clean"]["backup"] = str(elsewhere)
+         lock_file.write_text(json.dumps(lock))
+         uninstall("clean", "project", self.runtime(), self.project)
+         self.assertFalse(target.exists())
 @@ -749,7 +749,10 @@ class NameCollisionTest(GateTestCase):
          self.publish("clean")
          helper = self.project / ".claude/skills/helper"
@@ -1345,14 +1513,69 @@ index eeabcb2..06a6390 100644
  
      def test_override_install_is_guarded_too(self):
          self.publish("clean")
+@@ -788,7 +791,7 @@ class NameCollisionTest(GateTestCase):
+         self.assertEqual(result.to_dict()["skill_name"], "vendor-tool")
+         record = self.try_install()
+         self.assertEqual(record["skill_name"], "vendor-tool")
+-        self.assertEqual(load_lock(self.project / "skill-gate.lock.json")["skills"]["clean"]["skill_name"], "vendor-tool")
++        self.assertEqual(load_lock(self.project / "skill-gate.lock.json")["skills"]["claude-code:clean"]["skill_name"], "vendor-tool")
+ 
+     def test_missing_frontmatter_name_is_recorded_as_none(self):
+         source = materialize("clean", self.tmp / "published", "clean")
+@@ -833,7 +836,7 @@ class AdoptTest(GateTestCase):
+         digest = tree_hash(folder)
+         record = self.adopt(folder)
+         self.assertEqual(tree_hash(folder), digest, "adopt must not change the folder")
+-        entry = load_lock(self.project / "skill-gate.lock.json")["skills"]["clean"]
++        entry = load_lock(self.project / "skill-gate.lock.json")["skills"]["claude-code:clean"]
+         self.assertEqual(entry, record)
+         self.assertEqual(entry["source"], f"local:{folder}")
+         self.assertEqual((entry["sha"], entry["tree_hash"]), (digest, digest))
+@@ -850,7 +853,7 @@ class AdoptTest(GateTestCase):
+         folder = self.place(scope="user")
+         record = self.adopt(folder)
+         self.assertEqual(record["scope"], "user")
+-        self.assertIn("clean", load_lock(self.paths.data / "skill-gate.lock.json")["skills"])
++        self.assertIn("claude-code:clean", load_lock(self.paths.data / "skill-gate.lock.json")["skills"])
+         self.assertFalse((self.project / "skill-gate.lock.json").exists())
+ 
+     def test_relative_path_is_taken_from_the_current_directory(self):
+@@ -1083,7 +1086,7 @@ class UninstallAdoptedTest(GateTestCase):
+         self.assertFalse(folder.exists())
+         self.assertEqual(self.snapshot(backup), before)
+         self.assertEqual(tree_hash(backup), digest)
+-        self.assertNotIn("clean", self.lock()["skills"])
++        self.assertNotIn("claude-code:clean", self.lock()["skills"])
+         last = self.ledger().strip().splitlines()[-1]
+         self.assertEqual(last, f"- 2026-12-12T10:00:00Z | uninstall | clean | local:{folder}@{digest} | PASS | by owner"
+                                f" | moved to {backup}")
+@@ -1181,7 +1184,7 @@ class UninstallAdoptedTest(GateTestCase):
+         shutil.rmtree(folder)
+         result = uninstall("clean", "project", self.runtime(), self.project)
+         self.assertIsNone(result["moved_to"])
+-        self.assertNotIn("clean", self.lock()["skills"])
++        self.assertNotIn("claude-code:clean", self.lock()["skills"])
+         self.assertTrue(self.ledger().strip().endswith("| folder was already missing"))
+ 
+     def test_tampered_local_entry_path_is_still_refused(self):
+@@ -1191,7 +1194,7 @@ class UninstallAdoptedTest(GateTestCase):
+         (victim / "keep.txt").write_text("x")
+         lock_file = self.project / "skill-gate.lock.json"
+         lock = json.loads(lock_file.read_text())
+-        lock["skills"]["clean"]["path"] = str(victim)
++        lock["skills"]["claude-code:clean"]["path"] = str(victim)
+         lock_file.write_text(json.dumps(lock))
+         with self.assertRaises(GateError):
+             uninstall("clean", "project", self.runtime(), self.project)
 diff --git a/tests/test_project_hosts.py b/tests/test_project_hosts.py
 new file mode 100644
-index 0000000..3bf80de
+index 0000000..6efff0f
 --- /dev/null
 +++ b/tests/test_project_hosts.py
-@@ -0,0 +1,270 @@
+@@ -0,0 +1,286 @@
 +"""Host-aware CLI engine tests, no Skilleto import or network needed."""
 +from dataclasses import replace
++import json
 +import os
 +from pathlib import Path
 +import subprocess
@@ -1370,16 +1593,16 @@ index 0000000..3bf80de
 +class ProjectHosts(GateTestCase):
 +    def setUp(self):
 +        super().setUp()
-+        self.publish("clean")
++        self.publish("test")
 +        self.rt = self.runtime()
-+        result = check("owner/repo", "clean", self.rt)
++        result = check("owner/repo", "test", self.rt)
 +        self.token = result.token
 +        self.findings = result.to_dict()["findings_digest"]
 +        self.lock = self.paths.lock_file("project", self.project)
-+        self.target = self.project / ".agents/skills/clean"
++        self.target = self.project / ".agents/skills/test"
 +
 +    def put(self, host="codex", verdict="PASS", **kwargs):
-+        return install("owner/repo", "clean", "project", self.token, self.rt, self.project,
++        return install("owner/repo", "test", "project", self.token, self.rt, self.project,
 +                       host=host, expected_verdict=verdict, expected_findings=self.findings, **kwargs)
 +
 +    def plan(self, entry):
@@ -1387,7 +1610,7 @@ index 0000000..3bf80de
 +                    expected_lock=lock_digest(entry), archive_id="a" * 32, recovery="atomic")
 +
 +    def remove(self, **args):
-+        return uninstall("clean", "project", self.rt, self.project, **args)
++        return uninstall("test", "project", self.rt, self.project, **args)
 +
 +    def test_codex_only_and_independent_peer(self):
 +        codex = self.put()
@@ -1395,38 +1618,53 @@ index 0000000..3bf80de
 +        self.assertTrue(self.target.is_dir())
 +        self.assertFalse((self.project / ".claude").exists())
 +        claude = self.put("claude-code")
-+        self.assertEqual(load_lock(self.lock)["skills"], {"codex:clean": codex, "clean": claude})
++        self.assertEqual(load_lock(self.lock)["skills"], {"codex:test": codex, "claude-code:test": claude})
 +        self.assertEqual(audit(["project"], self.rt, self.project), [])
 +        with self.assertRaises(GateError):
 +            self.remove()  # legacy uninstall cannot remove an SDK entry
 +        self.remove(**self.plan(codex))
 +        self.assertFalse(self.target.exists())
-+        self.assertEqual(load_lock(self.lock)["skills"], {"clean": claude})
-+        self.assertTrue((self.project / ".claude/skills/clean").is_dir())
++        self.assertEqual(load_lock(self.lock)["skills"], {"claude-code:test": claude})
++        self.assertTrue((self.project / ".claude/skills/test").is_dir())
 +        self.assertEqual(load_lock(self.lock)["version"], 2)
 +
-+    def test_existing_legacy_records_survive_lock_upgrade_and_downgrade(self):
-+        from skill_gate.state import save_lock
++    def test_existing_legacy_records_survive_upgrade_without_downgrade(self):
 +        original = {"version": 1, "skills": {"other": {"name": "other", "path": str(self.project / "other")}}}
-+        save_lock(self.lock, original)
++        self.lock.write_text(json.dumps(original), encoding="utf-8")
++        self.assertIn("claude-code:other", load_lock(self.lock)["skills"])
++        self.assertEqual(json.loads(self.lock.read_bytes()), original)
 +        entry = self.put("claude-code")
 +        # A v1 client rejects this version before doing anything with the Claude key.
 +        self.assertEqual(load_lock(self.lock)["version"], 2)
 +        self.remove(host="claude-code", expected_tree=entry["tree_hash"], expected_lock=lock_digest(entry),
 +                    archive_id="a" * 32, recovery="backup")
-+        self.assertEqual(load_lock(self.lock), original)
++        self.assertEqual(json.loads(self.lock.read_bytes()),
++                         {"version": 2, "skills": {"claude-code:other": original["skills"]["other"]}})
++
++    def test_preview_aliases_cannot_claim_one_claude_copy_twice(self):
++        entry = self.put("claude-code")
++        for version in (1, 2):
++            legacy = dict(entry)
++            if version == 1:
++                del legacy["install_id"]
++            both = {"test": legacy, "claude-code:test": legacy}
++            self.lock.write_text(json.dumps({"version": version, "skills": both}), encoding="utf-8")
++            with self.assertRaisesRegex(GateError, "ambiguous"):
++                self.remove(host="claude-code", expected_tree=entry["tree_hash"], expected_lock=lock_digest(legacy),
++                            archive_id="a" * 32, recovery="backup")
++            self.assertTrue(Path(entry["path"]).is_dir())
 +
 +    def test_adopt_refuses_both_managed_hosts(self):
 +        codex, claude = self.put(), self.put("claude-code")
 +        for entry in (codex, claude):
 +            with self.assertRaises(GateError):
 +                adopt(entry["path"], self.rt, self.project)
-+        self.assertEqual(load_lock(self.lock)["skills"], {"codex:clean": codex, "clean": claude})
++        self.assertEqual(load_lock(self.lock)["skills"], {"codex:test": codex, "claude-code:test": claude})
 +
 +    def test_scanner_findings_changed_without_verdict_change(self):
 +        from tests.test_gate import skillspector_issue, skillspector_report
 +        self.scanner.report = skillspector_report([skillspector_issue("LP3", "MEDIUM")])
-+        first = check("owner/repo", "clean", self.rt)
++        first = check("owner/repo", "test", self.rt)
 +        self.assertEqual(first.verdict.verdict, "REVIEW")
 +        self.findings = first.to_dict()["findings_digest"]
 +        self.scanner.report = skillspector_report([skillspector_issue("E1", "MEDIUM")])
@@ -1444,8 +1682,8 @@ index 0000000..3bf80de
 +            return result
 +        with patch("skill_gate.gate.shutil.copytree", side_effect=edit), self.assertRaisesRegex(GateError, "other host"):
 +            self.put("claude-code")
-+        self.assertEqual(load_lock(self.lock)["skills"], {"codex:clean": codex})
-+        self.assertFalse((self.project / ".claude/skills/clean").exists())
++        self.assertEqual(load_lock(self.lock)["skills"], {"codex:test": codex})
++        self.assertFalse((self.project / ".claude/skills/test").exists())
 +
 +    def test_rollback_retains_edits(self):
 +        def fail(*args):
@@ -1453,7 +1691,7 @@ index 0000000..3bf80de
 +            raise OSError("disk")
 +        with patch("skill_gate.gate.save_lock", side_effect=fail), self.assertRaisesRegex(GateError, "preserved tree"):
 +            self.put()
-+        saved, = self.target.parent.parent.glob(".gate-recovery-*/clean/owner.txt")
++        saved, = self.target.parent.parent.glob(".gate-recovery-*/test/owner.txt")
 +        self.assertEqual(saved.read_bytes(), b"keep")
 +        self.assertFalse(self.target.exists())
 +        self.assertFalse(self.lock.exists())
@@ -1466,12 +1704,12 @@ index 0000000..3bf80de
 +        with patch("skill_gate.gate.save_lock", side_effect=interrupt):
 +            with self.assertRaises(KeyboardInterrupt):
 +                self.put()
-+            entry = load_lock(self.lock)["skills"]["codex:clean"]
++            entry = load_lock(self.lock)["skills"]["codex:test"]
 +            plan = self.plan(entry)
 +            with self.assertRaises(KeyboardInterrupt):
 +                self.remove(**plan)
 +        self.assertFalse(self.target.exists())
-+        archive = self.project / ".skilleto/backups" / (plan["archive_id"] + "-clean")
++        archive = self.project / ".skilleto/backups" / (plan["archive_id"] + "-test")
 +        self.assertEqual(tree_hash(archive), entry["tree_hash"])
 +        self.assertEqual(load_lock(self.lock)["skills"], {})
 +
@@ -1480,14 +1718,14 @@ index 0000000..3bf80de
 +        other = replace(self.rt, paths=replace(self.paths, cache=self.tmp / "second"))
 +        def save(*args):
 +            with self.assertRaisesRegex(GateError, "another project write"):
-+                install("owner/repo", "clean", "project", self.token, other, self.project, host="claude-code",
++                install("owner/repo", "test", "project", self.token, other, self.project, host="claude-code",
 +                        expected_verdict="PASS", expected_findings=self.findings)
 +            save_lock(*args)
 +        with patch("skill_gate.gate.save_lock", side_effect=save):
 +            entry = self.put()
-+            self.assertEqual(load_lock(self.lock)["skills"], {"codex:clean": entry})
++            self.assertEqual(load_lock(self.lock)["skills"], {"codex:test": entry})
 +            self.remove(**self.plan(entry))
-+        self.assertFalse((self.project / ".claude/skills/clean").exists())
++        self.assertFalse((self.project / ".claude/skills/test").exists())
 +
 +    def test_forget_never_deletes_the_target(self):
 +        entry = self.put()
@@ -1500,7 +1738,7 @@ index 0000000..3bf80de
 +            self.remove(**{**args, "expected_lock": "0" * 64})
 +        self.assertTrue(self.remove(**args)["forgotten"])
 +        self.assertTrue((dest / "SKILL.md").is_file())
-+        self.assertEqual(load_lock(self.lock), {"version": 1, "skills": {}})
++        self.assertEqual(load_lock(self.lock), {"version": 2, "skills": {}})
 +
 +    def test_backup_cleanup_error_precedes_rename(self):
 +        entry = self.put()
@@ -1511,7 +1749,7 @@ index 0000000..3bf80de
 +        with patch("tempfile.TemporaryDirectory.__exit__", fail_cleanup), self.assertRaises(OSError):
 +            self.remove(**plan)
 +        self.assertTrue(self.target.is_dir())
-+        self.assertEqual(load_lock(self.lock)["skills"]["codex:clean"], entry)
++        self.assertEqual(load_lock(self.lock)["skills"]["codex:test"], entry)
 +
 +    def redirect(self, real, link):
 +        real.mkdir(parents=True)
@@ -1526,8 +1764,8 @@ index 0000000..3bf80de
 +        self.redirect(self.tmp / "home-real", home)
 +        self.redirect(self.tmp / "data-real", data)
 +        rt = replace(self.rt, paths=replace(self.paths, home=home, data=data))
-+        install("owner/repo", "clean", "user", self.token, rt, self.project)
-+        uninstall("clean", "user", rt, self.project)
++        install("owner/repo", "test", "user", self.token, rt, self.project)
++        uninstall("test", "user", rt, self.project)
 +        self.assertTrue((data / "skills-ledger.md").is_file())
 +        self.redirect(self.tmp / "elsewhere", self.project / ".agents")
 +        with self.assertRaises(GateError):
@@ -1585,9 +1823,9 @@ index 0000000..3bf80de
 +        with self.assertRaises(GateError):
 +            self.put(override="not supported for project hosts")
 +        with self.assertRaises(GateError):
-+            install("owner/repo", "clean", "user", self.token, self.rt, self.project, host="codex")
++            install("owner/repo", "test", "user", self.token, self.rt, self.project, host="codex")
 +        with self.assertRaises(GateError):
-+            host_key("unknown", "clean")
++            host_key("unknown", "test")
 +        self.assertFalse(self.target.exists())
 +
 +    def test_tree_lock_and_archive_id_checked_inside_guard(self):
@@ -1601,14 +1839,14 @@ index 0000000..3bf80de
 +        with self.assertRaises(GateError):
 +            self.remove(**plan)
 +        self.assertTrue(self.target.is_dir())
-+        self.assertEqual(load_lock(self.lock)["skills"], {"codex:clean": entry})
++        self.assertEqual(load_lock(self.lock)["skills"], {"codex:test": entry})
 +
 +    def test_recover_after_lock_write_error(self):
 +        entry = self.put()
 +        with patch("skill_gate.gate.save_lock", side_effect=OSError("disk")), self.assertRaises(OSError):
 +            self.remove(**self.plan(entry))
 +        self.assertEqual(tree_hash(self.target), entry["tree_hash"])
-+        self.assertEqual(load_lock(self.lock)["skills"]["codex:clean"], entry)
++        self.assertEqual(load_lock(self.lock)["skills"]["codex:test"], entry)
 +
 +    def test_no_cross_filesystem_fallback_or_backup_overwrite(self):
 +        entry = self.put()
@@ -1616,13 +1854,13 @@ index 0000000..3bf80de
 +        with patch("pathlib.Path.rename", side_effect=OSError("cross-device")), self.assertRaises(OSError):
 +            self.remove(**plan)
 +        self.assertTrue(self.target.is_dir())
-+        dest = self.project / ".skilleto/backups" / (plan["archive_id"] + "-clean")
++        dest = self.project / ".skilleto/backups" / (plan["archive_id"] + "-test")
 +        dest.mkdir()
 +        with self.assertRaises(GateError):
 +            self.remove(**plan)
 +        self.assertTrue(self.target.is_dir())
 diff --git a/tests/test_radar_discover.py b/tests/test_radar_discover.py
-index bda1329..9d96e73 100644
+index bda1329..710af94 100644
 --- a/tests/test_radar_discover.py
 +++ b/tests/test_radar_discover.py
 @@ -487,6 +487,16 @@ class InstalledAndSelectTest(TempDirTest):
@@ -1633,7 +1871,7 @@ index bda1329..9d96e73 100644
 +        codex = self.entry("one", host="codex", install_id="a" * 32,
 +                           path=str(self.project / ".agents/skills/one"))
 +        for entries in ({"codex:one": codex},
-+                        {"codex:one": codex, "one": self.entry("one", host="claude-code", install_id="b" * 32)}):
++                        {"codex:one": codex, "claude-code:one": self.entry("one", host="claude-code", install_id="b" * 32)}):
 +            save_lock(self.paths.lock_file("project", self.project), {"version": 2, "skills": entries})
 +            self.assertEqual(installed_names(self.rt, self.project), {"one"})
 +            out = self.pick(config("owner/repo"), self.snap("owner/repo", []))
@@ -1642,6 +1880,25 @@ index bda1329..9d96e73 100644
      def test_update_order_is_repo_order_then_project_before_user_then_name(self):
          self.lock("project", **{"b-skill": self.entry("b-skill", source="github.com/two/repo"),
                                  "a-skill": self.entry("a-skill", source="github.com/one/repo")})
+diff --git a/tests/test_review_gate.py b/tests/test_review_gate.py
+index 74f781a..4dd7017 100644
+--- a/tests/test_review_gate.py
++++ b/tests/test_review_gate.py
+@@ -407,12 +407,12 @@ class GateReviewTest(GateTestCase):
+                 self.install(rt)
+                 path = self.project / "skill-gate.lock.json"
+                 lock = json.loads(path.read_text())
+-                del lock["skills"]["demo"][field]
++                del lock["skills"]["claude-code:demo"][field]
+                 path.write_text(json.dumps(lock))
+                 with self.assertRaises(GateError):
+                     gate.uninstall("demo", "project", rt, self.project)
+                 self.assertTrue((self.project / ".claude/skills/demo/SKILL.md").is_file())
+-                self.assertIn("demo", load_lock(path)["skills"])
++                self.assertIn("claude-code:demo", load_lock(path)["skills"])
+                 path.unlink()
+                 shutil.rmtree(self.project / ".claude")
+ 
 diff --git a/tests/test_scanner_pin.py b/tests/test_scanner_pin.py
 index c83db65..1803b8e 100644
 --- a/tests/test_scanner_pin.py
@@ -1672,3 +1929,49 @@ index c83db65..1803b8e 100644
          return lambda command: str(link)
  
  
+diff --git a/tests/test_state.py b/tests/test_state.py
+index 3a960c9..e3e8d5e 100644
+--- a/tests/test_state.py
++++ b/tests/test_state.py
+@@ -43,10 +43,13 @@ class PathsTest(TempDirTest):
+ 
+ class LockTest(TempDirTest):
+     def test_missing_lock_is_empty(self):
+-        self.assertEqual(load_lock(self.tmp / "none.json"), {"version": 1, "skills": {}})
++        self.assertEqual(load_lock(self.tmp / "none.json"), {"version": 2, "skills": {}})
+ 
+     def test_invalid_locks(self):
+-        for text in ["{x", "[]", json.dumps({"version": 2, "skills": {}}), json.dumps({"version": 1}),
++        for text in ["{x", "[]", json.dumps({"version": 3, "skills": {}}), json.dumps({"version": 1}),
++                     '{"version":2,"skills":{"test":{},"test":{}}}',
++                     '{"version":2,"skills":{"codex:test":{"name":"test"}}}',
++                     '{"version":2,"skills":{"claude-code:test":{"name":"other"}}}',
+                      json.dumps({"version": 1, "skills": []}), json.dumps({"version": 1, "skills": {"a": 3}})]:
+             path = self.tmp / "lock.json"
+             path.write_text(text, encoding="utf-8")
+@@ -62,7 +65,9 @@ class LockTest(TempDirTest):
+         self.assertTrue(text.endswith("}\n"))
+         self.assertLess(text.index('"a"'), text.index('"b"'))
+         self.assertIn('\n  "skills"', text)
+-        self.assertEqual(load_lock(path), lock)
++        expected = {"version": 2, "skills": {"claude-code:" + k: v for k, v in lock["skills"].items()}}
++        self.assertEqual(json.loads(text), expected)
++        self.assertEqual(load_lock(path), expected)
+         self.assertEqual(os.listdir(path.parent), ["lock.json"], "no temp files left behind")
+ 
+ 
+diff --git a/tests/test_try.py b/tests/test_try.py
+index 88d4236..df456cd 100644
+--- a/tests/test_try.py
++++ b/tests/test_try.py
+@@ -56,8 +56,8 @@ class TryGateTest(TryTestCase):
+         self.assertEqual(result["verdict"], "PASS")
+         self.assertTrue((target / "SKILL.md").exists())
+         lock = load_lock(project / "skill-gate.lock.json")
+-        self.assertEqual(list(lock["skills"]), ["clean"])
+-        self.assertEqual(lock["skills"]["clean"], result["entry"])
++        self.assertEqual(list(lock["skills"]), ["claude-code:clean"])
++        self.assertEqual(lock["skills"]["claude-code:clean"], result["entry"])
+         self.assertEqual(result["entry"]["scope"], "project")
+         self.assertEqual(result["entry"]["tree_hash"], tree_hash(target))
+         self.assertIn("| install | clean | github.com/owner/repo@", (project / "skills-ledger.md").read_text())
