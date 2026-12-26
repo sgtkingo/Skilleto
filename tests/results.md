@@ -1,3 +1,11 @@
+# Guard activation during Skilleto setup — 2026-12-26
+
+All 65 local tests passed with scanner fixtures on Windows. The installer
+tests use disposable homes and simulate downloads and third-party builds.
+They cover first activation, preserving existing options, v1 migration,
+check mode, concurrent edits and rollback if the config write fails.
+The earlier real scanner run below covers the SDK and the Guard integration.
+
 # Skilleto 0.10.0 SDK and Guard prototype — 2026-12-26
 
 **60 tests passed** on Windows with Python 3.12.12 and real SkillSpector

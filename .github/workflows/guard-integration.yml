@@ -7,6 +7,10 @@ on:
       - "integrations/skill-guard/guard-sdk.patch"
       - "sdk/**"
       - "tests/test_sdk.py"
+      - "tools/install_security.py"
+      - "tests/test_security_setup.py"
+      - "install.sh"
+      - "install.ps1"
       - "tests/test_guard_integration.py"
 
 permissions:
@@ -50,6 +54,8 @@ jobs:
           $env:SKILLETO_GUARD_SOURCE = $guard
           $env:PYTHONUTF8 = "1"
           $python = if ($IsWindows) { py -3.12 -c "import sys; print(sys.executable)" } else { "python3.12" }
+          & $python tests/test_security_setup.py -v
+          if ($LASTEXITCODE) { throw "Guard setup tests failed" }
           & $python tests/test_sdk.py -v
           if ($LASTEXITCODE) { throw "SDK tests failed" }
           & $python tests/test_guard_integration.py -v

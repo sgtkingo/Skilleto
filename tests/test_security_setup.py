@@ -2,6 +2,7 @@
 
 import hashlib
 import importlib.util
+import json
 import os
 from pathlib import Path
 import shutil
@@ -58,7 +59,7 @@ class SecuritySetupTests(unittest.TestCase):
         self.commits = {}
         self.version = f"SkillSpector v{setup.VERSION}"
         for patch in (
-            mock.patch.dict(os.environ, {"XDG_DATA_HOME": ""}),
+            mock.patch.dict(os.environ, {"XDG_DATA_HOME": "", "SKILLETO_HOME": ""}),
             mock.patch.object(setup.shutil, "which", return_value="/tools/fake"),
             mock.patch.object(setup, "run", side_effect=self.fake_run),
             mock.patch("builtins.print"),
@@ -124,7 +125,63 @@ class SecuritySetupTests(unittest.TestCase):
         self.assertFalse((self.runtime / "tests").exists())
         self.assertFalse((self.home / ".claude").exists())
         self.assertFalse((self.home / ".agents").exists())
+        config = self.home / ".skilleto/config.json"
+        self.assertEqual(json.loads(config.read_bytes()), {"v": 2, "security": {"provider": "skill_guard"}})
+
+    def test_existing_settings_and_custom_home(self):
+        root = self.home / "custom"
+        root.mkdir()
+        path = root / "config.json"
+        cfg = {"v": 2, "security": {"provider": "passive_local", "audit_fail": "review",
+                                     "checks": {"registry_audits": False, "skillspector": True}},
+               "lifecycle": {"provider": "native", "recovery": "atomic"}}
+        path.write_text(json.dumps(cfg))
+        (root / "registries.json").write_bytes(b"untouched")
+        with mock.patch.dict(os.environ, {"SKILLETO_HOME": str(root)}), mock.patch.object(setup, "POSIX", True):
+            setup.install(self.home, guard=True, check=True)
+            self.assertEqual(json.loads(path.read_bytes()), cfg)
+            with mock.patch.object(Path, "symlink_to", autospec=True):
+                setup.install(self.home, guard=True, check=False)
+        cfg["security"]["provider"] = "skill_guard"
+        cfg["lifecycle"]["provider"] = "auto"
+        self.assertEqual(json.loads(path.read_bytes()), cfg)
+        self.assertEqual((root / "registries.json").read_bytes(), b"untouched")
         self.assertFalse((self.home / ".skilleto").exists())
+
+    def test_legacy_config_and_idempotent_activation(self):
+        updated = setup.guard_config(b'{"v":1,"skillspector":true,"audit_fail":"review"}')
+        self.assertEqual(json.loads(updated), {"v": 2, "security": {"provider": "skill_guard",
+                         "checks": {"skillspector": True}, "audit_fail": "review"}})
+        self.assertEqual(setup.guard_config(updated), updated)
+
+    def test_invalid_config_fails_before_download(self):
+        path = self.home / ".skilleto/config.json"
+        path.parent.mkdir()
+        for raw in (b'{', b'{"v":2,"v":1}', b'{"v":3}', b'{"v":2,"security":{"checks":{"skillspector":1}}}'):
+            path.write_bytes(raw)
+            with mock.patch.object(setup, "POSIX", True), self.assertRaises(ValueError):
+                setup.install(self.home, guard=True, check=False)
+            self.assertEqual(path.read_bytes(), raw)
+            self.assertEqual(self.calls, [])
+
+    def test_concurrent_edit_is_preserved(self):
+        path = self.home / "config.json"
+        path.write_bytes(b'{"v":2}')
+        with self.assertRaisesRegex(ValueError, "changed"):
+            setup.activate_guard(path, None, setup.guard_config(None))
+        self.assertEqual(path.read_bytes(), b'{"v":2}')
+
+    def test_config_error_rolls_back_tools(self):
+        path = self.home / ".skilleto/config.json"
+        path.parent.mkdir()
+        path.write_bytes(b'{"v":2}')
+        with mock.patch.object(setup, "POSIX", True), mock.patch.object(Path, "symlink_to", autospec=True), \
+                mock.patch.object(setup.os, "replace", side_effect=OSError("disk")), self.assertRaises(OSError):
+            setup.install(self.home, guard=True, check=False)
+        self.assertEqual(path.read_bytes(), b'{"v":2}')
+        self.assertEqual(list(path.parent.iterdir()), [path])
+        self.assertFalse(self.runtime.exists())
+        self.assertFalse(self.scanner.exists())
 
     def test_native_windows_guard_stops_before_writes(self):
         with mock.patch.object(setup, "POSIX", False), self.assertRaisesRegex(ValueError, "WSL"):
@@ -163,6 +220,7 @@ class SecuritySetupTests(unittest.TestCase):
         self.assertFalse(self.scanner.exists())
         self.assertFalse(self.runtime.exists())
         self.assertFalse(self.bin.exists())
+        self.assertFalse((self.home / ".skilleto/config.json").exists())
         self.assertEqual(keep.read_bytes(), b"keep")
 
     def test_missing_dependency_stops_before_writes(self):

@@ -279,8 +279,11 @@ See the [PoC overview](docs/README.md#quick-start) for all options.
 
 From a reviewed checkout, choose **one** option. These user-wide installs
 require Git, uv and Python 3.12. They download pinned sources and build
-third-party dependencies. Hooks and policy stay unchanged. Choose your
-[settings](#optional-security-tools) separately.
+third-party dependencies. **Installing Guard also enables it** in your
+[user settings](#optional-security-tools) for both hosts. Installing only
+SkillSpector leaves your settings unchanged. Neither option enables hooks.
+Published Guard 0.1.3 supports checks on Codex but can write only Claude
+Code projects. Codex installation requires the development adapter.
 
 ```sh
 # Linux, macOS or WSL. Choose your host with SKILLETO_HOST.

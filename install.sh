@@ -15,7 +15,7 @@
 #   SKILLETO_FORCE   1 replaces a changed or untracked install after a backup
 #   SKILLETO_REF     branch, tag or commit to install (default: main); 0.4.0 or later
 #   SKILLETO_SOURCE  local checkout or skill directory, instead of downloading
-#   SKILLETO_SECURITY  none (default), skillspector or guard (includes SkillSpector)
+#   SKILLETO_SECURITY  none (default), skillspector or guard (installs and enables Guard with SkillSpector)
 #   sh install.sh --with-guard      or      sh install.sh --with-skillspector
 set -eu
 
@@ -198,7 +198,7 @@ if [ "$security" != none ]; then
   # Never execute an arbitrary helper supplied by SKILLETO_SOURCE or SKILLETO_REF.
   helper="$tmp/install_security.py"
   cp "$source/../../tools/install_security.py" "$helper" || fail "security setup needs the full repository"
-  [ "$(sha "$helper")" = 2dc69faecff4eeade1025c1f13405362e65e9669766534e74e185e36fab378ff ] ||
+  [ "$(sha "$helper")" = c67c99d1fb2562fbfd9dd9245e80005b59924a21ae42e4f058b60dca2aa24303 ] ||
     fail "security setup checksum mismatch; use the installer from the matching revision"
   if [ "$mode" = check ]; then
     python3.12 -I "$helper" "$security" --check

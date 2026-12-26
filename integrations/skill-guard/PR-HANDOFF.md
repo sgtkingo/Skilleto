@@ -56,14 +56,22 @@ available for a fresh, reviewed install. The notes stay in the archive.
 
 ## What stays in Skilleto
 
-`passive_local` remains the default. Selecting `skill_guard` is explicit.
+An ordinary Skilleto install defaults to `passive_local`. Choosing
+`--with-guard` also enables `skill_guard` in Skilleto's user configuration
+for both hosts after setup succeeds. The equivalent PowerShell and
+environment options behave the same way. Skilleto owns this change.
+Guard itself never edits Skilleto's settings or enables hooks during setup.
+An explicit native writer becomes `auto` so the selected provider can
+own new writes. Registry and recovery settings stay intact.
+
 The host performs its own source review, configured registry checks and
 consent. It reuses Guard's pinned SkillSpector evidence. The SDK keeps
 the original receipt and private pending operation so an interrupted call
 can be reconciled without repeating a write. Changing the default provider
 does not transfer ownership of existing installs.
 
-The regular `--with-guard` switch still installs published Guard 0.1.3.
+The switch still installs published Guard 0.1.3. Codex can use its checks,
+but that release can only install skills for Claude Code.
 This proposal needs the matching development adapter and CLI. The portable
 Skilleto skill stays Markdown-only.
 

@@ -13,7 +13,7 @@
 #   $env:SKILLETO_FORCE   1 replaces a changed or untracked install after a backup
 #   $env:SKILLETO_REF     branch, tag or commit to install (default: main); 0.4.0 or later
 #   $env:SKILLETO_SOURCE  local checkout or skill directory, instead of downloading
-#   $env:SKILLETO_SECURITY  none (default), skillspector or guard (POSIX only)
+#   $env:SKILLETO_SECURITY  none (default), skillspector or guard (installs and enables Guard on POSIX)
 #   .\install.ps1 -WithSkillSpector
 
 # A script block keeps variables and error settings out of the caller's session,
@@ -206,7 +206,7 @@
         if ($security -ne 'none') {
             $helper = Join-Path $tmp 'install_security.py'
             Copy-Item -LiteralPath (Join-Path $source '../../tools/install_security.py') -Destination $helper
-            if ((Get-FileHash -LiteralPath $helper -Algorithm SHA256).Hash -ne '2dc69faecff4eeade1025c1f13405362e65e9669766534e74e185e36fab378ff') {
+            if ((Get-FileHash -LiteralPath $helper -Algorithm SHA256).Hash -ne 'c67c99d1fb2562fbfd9dd9245e80005b59924a21ae42e4f058b60dca2aa24303') {
                 throw 'skilleto: security setup checksum mismatch; use the installer from the matching revision'
             }
             $setupArgs = @('-I', $helper, $security)

@@ -85,7 +85,9 @@ def make_core(user_config_dir, guard_cache, run_guard, fetch_audit):
     return Core(user_config_dir, providers=[guard, SkillsSh(fetch=fetch_audit)])
 ```
 
-Select the development provider in the user's `config.json` only after setup.
+Skilleto's `--with-guard` selects `skill_guard` automatically with the
+published CLI. For a separately configured development host, select the
+provider in the user's `config.json` after registering the matching adapter.
 A separate `registries.json` is optional. Its default uses `skills_sh`.
 
 ```json

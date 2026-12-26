@@ -1,7 +1,8 @@
-"""Install optional, pinned security tools for the current user. No hooks or policy edits."""
+"""Install pinned security tools and select Guard when requested. Leave hooks unchanged."""
 
 import argparse
 import hashlib
+import json
 import os
 from pathlib import Path
 import shutil
@@ -64,6 +65,78 @@ def remove_readonly(function, name, error):
         raise error
 
 
+def unique_fields(pairs):
+    fields = dict(pairs)
+    if len(fields) != len(pairs):
+        raise ValueError("duplicate key in Skilleto config")
+    return fields
+
+
+def config_bytes(path):
+    if (not path.is_absolute() or path.is_symlink() or path.resolve() != path
+            or (path.exists() and (not path.is_file() or path.stat().st_nlink != 1))):
+        raise ValueError(f"unsafe Skilleto config path: {path}")
+    try:
+        return path.read_bytes()
+    except FileNotFoundError:
+        return None
+
+
+def guard_config(original):
+    # This checksum-pinned helper runs in isolation without importing the SDK.
+    cfg = json.loads(original.decode("utf-8"), object_pairs_hook=unique_fields) if original is not None else {"v": 2}
+    if not isinstance(cfg, dict) or type(cfg.get("v")) is not int:
+        raise ValueError("invalid Skilleto config")
+    if cfg["v"] == 1:
+        if (cfg.keys() - {"v", "skill_gate", "skillspector", "audit_fail"}
+                or cfg.get("skill_gate", "off") not in ("off", "prefer", "require")):
+            raise ValueError("invalid legacy Skilleto config")
+        cfg = {"v": 2, "security": {"checks": {"skillspector": cfg.get("skillspector", False)},
+                                    "audit_fail": cfg.get("audit_fail", "block")}}
+    if cfg["v"] != 2 or cfg.keys() - {"v", "security", "lifecycle"}:
+        raise ValueError("unsupported Skilleto config")
+    security = cfg.setdefault("security", {})
+    life = cfg.get("lifecycle", {})
+    if (not isinstance(security, dict) or security.keys() - {"provider", "checks", "audit_fail"}
+            or security.get("provider", "passive_local") not in ("passive_local", "skill_guard")
+            or security.get("audit_fail", "block") not in ("block", "review")
+            or not isinstance(life, dict) or life.keys() - {"provider", "recovery"}
+            or life.get("provider", "auto") not in ("auto", "native", "skill_guard")
+            or life.get("recovery", "backup") not in ("backup", "atomic")):
+        raise ValueError("unsupported Skilleto security or lifecycle settings")
+    checks = security.get("checks", {})
+    if (not isinstance(checks, dict) or checks.keys() - {"registry_audits", "skillspector"}
+            or any(type(value) is not bool for value in checks.values())):
+        raise ValueError("invalid Skilleto security checks")
+    if life.get("provider") == "native":
+        life["provider"] = "auto"
+        print("skilleto: Guard requires lifecycle.provider = auto instead of native")
+    elif security.get("provider") == "skill_guard":
+        return original
+    security["provider"] = "skill_guard"
+    return (json.dumps(cfg, indent=2) + "\n").encode()
+
+
+def activate_guard(path, original, updated):
+    if config_bytes(path) != original:
+        raise ValueError("Skilleto config changed during setup")
+    if original == updated:
+        return
+    path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    stream = tempfile.NamedTemporaryFile(dir=path.parent, delete=False)
+    staged = Path(stream.name)
+    try:
+        with stream:
+            stream.write(updated)
+            stream.flush()
+            os.fsync(stream.fileno())
+        if config_bytes(path) != original:
+            raise ValueError("Skilleto config changed during setup")
+        os.replace(staged, path)
+    finally:
+        staged.unlink(missing_ok=True)
+
+
 def install(home, guard, check):
     if guard and not POSIX:
         raise ValueError("Guard 0.1.3 needs Linux, macOS or WSL. Use standalone SkillSpector on Windows.")
@@ -77,6 +150,10 @@ def install(home, guard, check):
     if POSIX:
         links[bin_dir / "skillspector"] = scanner / ".venv/bin/skillspector"
     if guard:
+        config = Path(os.environ.get("SKILLETO_HOME") or home / ".skilleto") / "config.json"
+        original = config_bytes(config)
+        updated = guard_config(original)
+        print(f"skilleto: Guard setup selects security.provider = skill_guard in {config}", flush=True)
         targets.append(runtime)
         links[bin_dir / "skill-gate"] = runtime / "bin/skill-gate"
     for path in [*targets, *links]:
@@ -115,6 +192,8 @@ def install(home, guard, check):
         for path, target in links.items():
             path.symlink_to(target)
             linked.append(path)
+        if guard:
+            activate_guard(config, original, updated)
     except BaseException:
         for path in linked:
             if path.is_symlink() and path.readlink() == links[path]:
@@ -129,9 +208,11 @@ def install(home, guard, check):
         print(f"skilleto: installed skill-gate 0.1.3 at {bin_dir / 'skill-gate'}")
     if links:
         print(f"skilleto: ensure {bin_dir} is on PATH in the agent session.")
-    print("skilleto: hooks and user policy unchanged. Configure " +
-          ('security.provider = "skill_guard"' if guard else 'security.checks.skillspector = true')
-          + " in your Skilleto v2 config to opt in.")
+    if guard:
+        print(f"skilleto: skill_guard enabled in {config}. Hooks unchanged.")
+    else:
+        print("skilleto: hooks and user policy unchanged. Configure security.checks.skillspector = true "
+              "in your Skilleto v2 config to opt in.")
 
 
 if __name__ == "__main__":

@@ -64,9 +64,24 @@ Existing tools and links are never overwritten, even with `SKILLETO_FORCE`.
 Omit module switches to keep an existing installation or update Skilleto
 alone. If a later Skilleto copy fails, successfully installed tools remain.
 
-## Enable checks
+## Guard activation
 
-Use [the user configuration](../README.md#optional-security-tools) or ask
+`--with-guard`, `-WithGuard` and `SKILLETO_SECURITY=guard` install Guard and
+select `security.provider = "skill_guard"` for both hosts. The helper uses
+`~/.skilleto/config.json` or `$SKILLETO_HOME/config.json`. It checks the file
+before downloading and updates it atomically after verifying both tools
+and publishing their launchers. Failed setup and check mode leave policy
+untouched. If copying Skilleto later fails, Guard remains installed and enabled.
+
+The helper migrates supported v1 settings to v2 and preserves registry
+preferences, scanner checks, audit policy and recovery mode. An explicit
+`lifecycle.provider` of `native` becomes `auto` so Guard can own its writes.
+Invalid, redirected or concurrently edited configurations stop setup.
+No hooks are enabled. Default and scanner-only installs leave policy alone.
+
+## Manual configuration
+
+For an existing Guard installation, use [the user configuration](../README.md#optional-security-tools) or ask
 Skilleto to change a setting. For example, to require the same Guard
 check on both hosts and keep the default registry policy:
 

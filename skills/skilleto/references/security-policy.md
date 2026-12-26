@@ -83,7 +83,11 @@ Read `registries.json` in the same trusted directory. Its missing-file default i
   mode for future removal. Never change providers after a failure.
 - Read v1 flat `audit_fail` and `skillspector` into their v2 equivalents.
   Missing or `off` for `skill_gate` means passive. Both `prefer` and `require`
-  now require Guard. Disclose the stricter behavior. Never auto-rewrite v1.
+  now require Guard. Disclose the stricter behavior. Reading settings leaves v1 intact.
+- Explicit Guard setup through Skilleto's installer selects `skill_guard`
+  for both hosts after successful tool setup. It migrates supported v1
+  settings to v2 and switches a native writer to `auto`. This does not
+  enable hooks. Merely finding Guard on PATH never changes settings.
 - Unreadable or ambiguous configuration, duplicate keys, a wrong schema
   version or invalid tool settings: report and stop acquisition (`BLOCK`).
   Never treat a broken setting as permission to skip a check.
